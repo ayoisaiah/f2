@@ -175,13 +175,14 @@ func checkPathExistsConflict(
 		}
 
 		// Don't report a conflict if target path is changing before
-		// the source path is renamed
+		// the source path is renamed. When fixing conflicts, a target
+		// that changes later is fine too: the renames are reordered below.
 		for i := 0; i < len(ctx.changes); i++ {
 			ch := ctx.changes[i]
 
 			if change.TargetPath == ch.SourcePath &&
 				!strings.EqualFold(ch.SourcePath, ch.TargetPath) &&
-				ctx.changeIndex > i {
+				(ctx.changeIndex > i || ctx.autoFix) {
 				return
 			}
 		}
