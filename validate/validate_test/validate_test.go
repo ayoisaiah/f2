@@ -263,6 +263,23 @@ func TestValidate(t *testing.T) {
 			ConflictDetected: true,
 		},
 		{
+			Name: "auto fix existing target file changing later",
+			Changes: file.Changes{
+				{
+					Source:  "dsc-001.arw",
+					Target:  "dsc-002.arw",
+					BaseDir: "testdata/images",
+				},
+				{
+					Source:  "dsc-002.arw",
+					Target:  "dsc-003.arw",
+					BaseDir: "testdata/images",
+				},
+			},
+			Want: []string{"testdata/images/dsc-003.arw", "testdata/images/dsc-002.arw"},
+			Args: autoFixArgs,
+		},
+		{
 			Name: "auto fix target file changing later",
 			Changes: file.Changes{
 				{
