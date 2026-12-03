@@ -275,3 +275,57 @@ func TestUndoRecursiveRenameManuallyRestoredDir(t *testing.T) {
 		t.Errorf("expected My_Dir status %q, got %q (present=%v)", "target_exists", got, ok)
 	}
 }
+
+func TestCSVDryRunShowsNewNames(t *testing.T) {
+	var stdout bytes.Buffer
+
+	var stderr bytes.Buffer
+
+	app, err := f2.New(&bytes.Buffer{}, &stdout)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	app.ErrWriter = &stderr
+
+	dir := t.TempDir()
+
+	for name, content := range map[string]string{
+		"a.txt":   "",
+		"b.txt":   "",
+		"new.csv": "a.txt,apple.txt\nb.txt,banana.txt\n",
+	} {
+		err = os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Chdir(dir)
+
+	err = app.Run(t.Context(), []string{
+		"f2_test",
+		"--csv",
+		"new.csv",
+		"--no-color",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Chdir(wd)
+
+	tc := &testutil.TestCase{
+		Name: "csv dry run shows new names",
+	}
+
+	tc.SnapShot.Stdout = stdout.Bytes()
+	tc.SnapShot.Stderr = stderr.Bytes()
+
+	testutil.CompareGoldenFile(t, tc)
+}
