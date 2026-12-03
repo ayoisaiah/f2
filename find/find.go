@@ -562,6 +562,7 @@ func loadFromBackup(conf *config.Config) (file.Changes, error) {
 
 	for _, ch := range ordered {
 		onDisk := ch.SourcePath
+
 		for j := len(restoredDirs) - 1; j >= 0; j-- {
 			after, before := restoredDirs[j][0], restoredDirs[j][1]
 			if rel, err := filepath.Rel(after, onDisk); err == nil &&
@@ -573,9 +574,7 @@ func loadFromBackup(conf *config.Config) (file.Changes, error) {
 		_, err = os.Stat(onDisk)
 		if errors.Is(err, os.ErrNotExist) {
 			ch.Status = status.SourceNotFound
-		}
-
-		if ch.IsDir {
+		} else if ch.IsDir {
 			restoredDirs = append(restoredDirs, [2]string{ch.TargetPath, onDisk})
 		}
 	}

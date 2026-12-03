@@ -160,3 +160,105 @@ func TestUndoRecursiveRenameOfDirectories(t *testing.T) {
 		}
 	}
 }
+
+func TestUndoRecursiveRenameSingleCharDirectory(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("TMPDIR", t.TempDir())
+	t.Chdir(root)
+
+	path := "a/a file.txt"
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(path, []byte(path), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	run := func(args ...string) {
+		t.Helper()
+
+		var stdin, stdout, stderr bytes.Buffer
+
+		app, err := f2.New(&stdin, &stdout)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		app.ErrWriter = &stderr
+
+		if err := app.Run(t.Context(), append([]string{"f2_test"}, args...)); err != nil {
+			t.Fatalf("%v: %v\n%s", args, err, stderr.String())
+		}
+	}
+
+	run("-f", "a", "-r", "b", "-R", "-d", "-x")
+	run("-u", "-x")
+
+	if got, err := os.ReadFile(path); err != nil || string(got) != path {
+		t.Errorf("%s not restored: %v", path, err)
+	}
+}
+
+func TestUndoRecursiveRenameManuallyRestoredDir(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("TMPDIR", t.TempDir())
+	t.Chdir(root)
+
+	path := "My Dir/My File.txt"
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(path, []byte(path), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	run := func(args ...string) {
+		t.Helper()
+
+		var stdin, stdout, stderr bytes.Buffer
+
+		app, err := f2.New(&stdin, &stdout)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		app.ErrWriter = &stderr
+
+		if err := app.Run(t.Context(), append([]string{"f2_test"}, args...)); err != nil {
+			t.Fatalf("%v: %v\n%s", args, err, stderr.String())
+		}
+	}
+
+	run("-f", " ", "-r", "_", "-R", "-d", "-x")
+
+	if err := os.Rename("My_Dir", "My Dir"); err != nil {
+		t.Fatal(err)
+	}
+
+	var stdin, stdout, stderr bytes.Buffer
+
+	app, err := f2.New(&stdin, &stdout)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	app.ErrWriter = &stderr
+
+	err = app.Run(t.Context(), []string{"f2_test", "-u"})
+	if err == nil {
+		t.Fatal("expected conflict error for manually restored directory")
+	}
+
+	if bytes.Contains(stdout.Bytes(), []byte("My_File.txt")) &&
+		bytes.Contains(stdout.Bytes(), []byte("source not found")) {
+		// Check specifically that My_File.txt is not marked as source not found
+		for line := range bytes.Lines(stdout.Bytes()) {
+			if bytes.Contains(line, []byte("My_File.txt")) &&
+				bytes.Contains(line, []byte("source not found")) {
+				t.Fatalf("expected My_File.txt to be found on disk, got: %s", line)
+			}
+		}
+	}
+}
