@@ -78,18 +78,21 @@ func Pairs(changes file.Changes, pairOrder []string) {
 // this: a directory is restored before anything inside it.
 func ForRenamingAndUndo(changes file.Changes, revert bool) {
 	slices.SortStableFunc(changes, func(a, b *file.Change) int {
-		// in revert mode, restore parents before what is inside them, so that
+		// In revert mode, restore parents before what is inside them, so that
 		// the paths of the files and directories inside exist again
 		if revert {
-			if c := cmp.Compare(len(a.BaseDir), len(b.BaseDir)); c != 0 {
+			if c := cmp.Compare(
+				pathDepth(a.BaseDir),
+				pathDepth(b.BaseDir),
+			); c != 0 {
 				return c
 			}
 
-			// at the same depth, files before directories as when renaming
+			// At the same depth, files before directories as when renaming
 			return cmp.Compare(boolToInt(a.IsDir), boolToInt(b.IsDir))
 		}
 
-		// sort files before directories
+		// Sort files before directories
 		if !a.IsDir && b.IsDir {
 			return -1
 		}
@@ -257,4 +260,16 @@ func boolToInt(b bool) int {
 	}
 
 	return 0
+}
+
+func pathDepth(p string) int {
+	clean := filepath.Clean(p)
+	rest := strings.TrimPrefix(clean, filepath.VolumeName(clean))
+	rest = strings.TrimPrefix(rest, string(filepath.Separator))
+
+	if rest == "" || rest == "." {
+		return 0
+	}
+
+	return 1 + strings.Count(rest, string(filepath.Separator))
 }
