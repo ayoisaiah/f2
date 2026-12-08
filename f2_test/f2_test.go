@@ -2,6 +2,7 @@ package f2_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -246,19 +247,31 @@ func TestUndoRecursiveRenameManuallyRestoredDir(t *testing.T) {
 
 	app.ErrWriter = &stderr
 
-	err = app.Run(t.Context(), []string{"f2_test", "-u"})
+	err = app.Run(t.Context(), []string{"f2_test", "-u", "--json"})
 	if err == nil {
 		t.Fatal("expected conflict error for manually restored directory")
 	}
 
-	if bytes.Contains(stdout.Bytes(), []byte("My_File.txt")) &&
-		bytes.Contains(stdout.Bytes(), []byte("source not found")) {
-		// Check specifically that My_File.txt is not marked as source not found
-		for line := range bytes.Lines(stdout.Bytes()) {
-			if bytes.Contains(line, []byte("My_File.txt")) &&
-				bytes.Contains(line, []byte("source not found")) {
-				t.Fatalf("expected My_File.txt to be found on disk, got: %s", line)
-			}
-		}
+	var changes []struct {
+		Source string `json:"source"`
+		Target string `json:"target"`
+		Status string `json:"status"`
+	}
+
+	if err := json.Unmarshal(stdout.Bytes(), &changes); err != nil {
+		t.Fatalf("failed to unmarshal JSON output: %v\n%s", err, stdout.String())
+	}
+
+	statuses := make(map[string]string, len(changes))
+	for _, ch := range changes {
+		statuses[ch.Source] = ch.Status
+	}
+
+	if got, ok := statuses["My_File.txt"]; !ok || got != "ok" {
+		t.Errorf("expected My_File.txt status %q, got %q (present=%v)", "ok", got, ok)
+	}
+
+	if got, ok := statuses["My_Dir"]; !ok || got != "target_exists" {
+		t.Errorf("expected My_Dir status %q, got %q (present=%v)", "target_exists", got, ok)
 	}
 }
