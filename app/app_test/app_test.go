@@ -80,7 +80,7 @@ func run(
 func TestHelp(t *testing.T) {
 	bin := buildBinary(t, "../../cmd/f2")
 
-	langs := []string{"en", "fr", "es", "de", "ru", "pt", "zh"}
+	langs := []string{"en", "fr", "es", "de", "ru", "pt", "zh", "ar"}
 
 	for _, v := range langs {
 		t.Run(v, func(t *testing.T) {
@@ -102,7 +102,7 @@ func TestHelp(t *testing.T) {
 func TestShortHelp_Localized(t *testing.T) {
 	bin := buildBinary(t, "../../cmd/f2")
 
-	langs := []string{"en", "fr", "es", "de", "ru", "pt", "zh"}
+	langs := []string{"en", "fr", "es", "de", "ru", "pt", "zh", "ar"}
 
 	for _, v := range langs {
 		t.Run(v, func(t *testing.T) {
