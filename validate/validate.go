@@ -1,6 +1,7 @@
 package validate
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -8,8 +9,11 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf16"
+	"unicode/utf8"
 
 	"github.com/ayoisaiah/f2/v2/internal/file"
 	"github.com/ayoisaiah/f2/v2/internal/osutil"
@@ -17,8 +21,16 @@ import (
 	"github.com/ayoisaiah/f2/v2/internal/status"
 )
 
+type targetKey struct {
+	dir, name string
+	isDir     bool
+}
+
 type validationCtx struct {
+	nextIncrement       map[targetKey]int
 	seenPaths           map[string]int
+	sources             map[string]*file.Change
+	unresolved          bool
 	fixConflictsRegex   *regexp.Regexp
 	fixConflictsPattern string
 	changes             file.Changes
@@ -34,46 +46,150 @@ func (ctx *validationCtx) updateSeenPaths() {
 	}
 }
 
-const (
-	// max filename length of 255 characters in Windows.
-	windowsMaxFileCharLength = 255
-	// max filename length of 255 bytes on Linux and other unix-based OSes.
-	unixMaxBytes = 255
-)
+const maxFilenameLength = 255
 
-// newTarget appends a number to the target file name so that it
-// does not conflict with an existing path on the filesystem or
-// another renamed file. For example: image.png becomes image(1).png.
-func newTarget(
-	change *file.Change,
-	fixConflictsRegex *regexp.Regexp,
-	fixConflictsPattern string,
-) string {
-	counter := 1
+func filenameRuneLength(r rune, size int) int {
+	if runtime.GOOS == osutil.Windows {
+		return utf16.RuneLen(r)
+	}
 
-	baseName := filepath.Base(change.Target)
+	return size
+}
+
+func filenameLength(name string) int {
+	length := 0
+
+	for len(name) > 0 {
+		r, size := utf8.DecodeRuneInString(name)
+		length += filenameRuneLength(r, size)
+		name = name[size:]
+	}
+
+	return length
+}
+
+func trimFilename(name string, budget int) string {
+	end := 0
+
+	for end < len(name) {
+		r, size := utf8.DecodeRuneInString(name[end:])
+		budget -= filenameRuneLength(r, size)
+
+		if budget < 0 {
+			break
+		}
+
+		end += size
+	}
+
+	return name[:end]
+}
+
+func splitTarget(change *file.Change) (dir, stem, ext string) {
+	dir, stem = filepath.Split(change.Target)
+
 	if !change.IsDir {
-		baseName = pathutil.StripExtension(baseName)
+		ext = filepath.Ext(stem)
+		stem = pathutil.StripExtension(stem)
 	}
 
-	// Extract the numbered index at the end of the filename (if any)
-	match := fixConflictsRegex.FindStringSubmatch(baseName)
+	return
+}
 
-	if len(match) > 0 {
-		num, _ := strconv.Atoi(match[1])
-		num += counter
+func (ctx *validationCtx) fixTarget(change *file.Change) {
+	dir, stem, ext := splitTarget(change)
+	matches := ctx.fixConflictsRegex.FindAllStringSubmatchIndex(stem, -1)
+	matches = slices.DeleteFunc(matches, func(match []int) bool {
+		return len(match) < 4 || match[2] < 0 || match[3] < 0
+	})
 
-		baseName = fixConflictsRegex.ReplaceAllString(
-			baseName,
-			fmt.Sprintf(fixConflictsPattern, num),
-		)
-	} else {
-		baseName += fmt.Sprintf(fixConflictsPattern, counter)
+	counter, before := 0, stem
+	if len(matches) > 0 {
+		first := matches[0]
+
+		var err error
+		counter, err = strconv.Atoi(stem[first[2]:first[3]])
+		if err != nil {
+			slog.Debug("cannot read conflict counter", slog.Any("match", change), slog.Any("error", err))
+			ctx.unresolved = true
+			return
+		}
+
+		before = stem[:first[0]]
 	}
 
-	target := baseName + filepath.Ext(change.Target)
+	key := targetKey{change.TargetDir, change.Target, change.IsDir}
+	available := maxFilenameLength - filenameLength(ext)
 
-	return filepath.Join(filepath.Dir(change.Target), target)
+	for increment := max(1, ctx.nextIncrement[key]); ; increment++ {
+		if increment < 1 || counter+increment < counter {
+			slog.Debug("conflict counter overflowed", slog.Any("match", change))
+			ctx.unresolved = true
+			return
+		}
+
+		suffix := fmt.Sprintf(ctx.fixConflictsPattern, counter+increment)
+		budget := available - filenameLength(suffix)
+		if budget < 0 {
+			slog.Debug("conflict suffix does not fit with the extension",
+				slog.Any("match", change), slog.String("suffix", suffix))
+			ctx.unresolved = true
+			return
+		}
+
+		var tail strings.Builder
+
+		if len(matches) > 0 {
+			end := matches[0][1]
+			for _, match := range matches[1:] {
+				tail.WriteString(stem[end:match[0]])
+				tail.WriteString(suffix)
+				end = match[1]
+			}
+
+			tail.WriteString(stem[end:])
+		}
+
+		prefix := trimFilename(before, budget)
+		after := trimFilename(tail.String(), budget-filenameLength(prefix))
+		target := filepath.Join(dir, prefix+suffix+after+ext)
+
+		if target == change.Target || checkForbiddenCharacters(target) != "" ||
+			(runtime.GOOS == osutil.Windows && strings.HasSuffix(target, ".")) {
+			slog.Debug("conflict pattern generated an invalid or unchanged target",
+				slog.Any("match", change), slog.String("candidate", target))
+			ctx.unresolved = true
+			return
+		}
+
+		path := filepath.Join(change.TargetDir, target)
+
+		if _, claimed := ctx.seenPaths[path]; claimed ||
+			ctx.sources[path] != nil {
+			continue
+		}
+
+		if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
+			if err == nil {
+				continue
+			}
+
+			slog.Debug("cannot check conflict target",
+				slog.Any("match", change), slog.String("candidate", path), slog.Any("error", err))
+			ctx.unresolved = true
+			return
+		}
+
+		slog.Debug("auto-fix generated a new target",
+			slog.String("source_path", change.SourcePath),
+			slog.String("previous_target_path", change.TargetPath),
+			slog.String("target_path", path))
+		ctx.nextIncrement[key] = increment + 1
+		change.AutoFixTarget(target)
+		change.WillOverwrite = false
+
+		return
+	}
 }
 
 // checkSourceNotFoundConflict reports if the source file is missing in an
@@ -177,13 +293,17 @@ func checkPathExistsConflict(
 		// Don't report a conflict if target path is changing before
 		// the source path is renamed. When fixing conflicts, a target
 		// that changes later is fine too: the renames are reordered below.
-		for i := 0; i < len(ctx.changes); i++ {
-			ch := ctx.changes[i]
-
-			if change.TargetPath == ch.SourcePath &&
-				!strings.EqualFold(ch.SourcePath, ch.TargetPath) &&
-				(ctx.changeIndex > i || ctx.autoFix) {
+		if ctx.autoFix {
+			if owner := ctx.sources[change.TargetPath]; owner != nil &&
+				vacatesSource(owner) {
 				return
+			}
+		} else {
+			for _, earlier := range ctx.changes[:ctx.changeIndex] {
+				if change.TargetPath == earlier.SourcePath &&
+					vacatesSource(earlier) {
+					return
+				}
 			}
 		}
 
@@ -196,27 +316,14 @@ func checkPathExistsConflict(
 		)
 
 		if ctx.autoFix {
-			change.AutoFixTarget(
-				newTarget(
-					change,
-					ctx.fixConflictsRegex,
-					ctx.fixConflictsPattern,
-				),
-			)
-
-			slog.Debug(
-				"auto-fix: new target generated",
-				slog.Any("match", change),
-			)
+			ctx.fixTarget(change)
 		}
 	}
 
 	return conflictDetected
 }
 
-// checkSourceAlreadyRenamedConflict ensures that renaming a file multiple times
-// is detected to prevent data loss. It is automatically fixed by swapping the
-// items around so that any renaming targets do not change later.
+// checkSourceAlreadyRenamedConflict detects a source overwritten by an earlier move.
 func checkSourceAlreadyRenamedConflict(
 	ctx *validationCtx,
 ) (conflictDetected bool) {
@@ -238,18 +345,6 @@ func checkSourceAlreadyRenamedConflict(
 		slog.Int("prev_change.index", seenIndex),
 	)
 
-	if ctx.autoFix {
-		ctx.changes[seenIndex], ctx.changes[ctx.changeIndex] = ctx.changes[ctx.changeIndex], ctx.changes[seenIndex]
-		change.Status = status.OK
-
-		slog.Debug("auto-fix: swap change positions",
-			slog.Any("match", ctx.changes[seenIndex]),
-			slog.Int("match.index", seenIndex),
-			slog.Any("prev_change", ctx.changes[ctx.changeIndex]),
-			slog.Int("prev_change.index", ctx.changeIndex),
-		)
-	}
-
 	return
 }
 
@@ -260,6 +355,9 @@ func checkOverwritingPathConflict(
 	ctx *validationCtx,
 ) (conflictDetected bool) {
 	change := ctx.changes[ctx.changeIndex]
+	if ctx.autoFix && change.SourcePath == change.TargetPath {
+		return
+	}
 
 	if i, ok := ctx.seenPaths[change.TargetPath]; ok {
 		conflictDetected = true
@@ -277,18 +375,7 @@ func checkOverwritingPathConflict(
 	}
 
 	if ctx.autoFix {
-		change.AutoFixTarget(
-			newTarget(
-				change,
-				ctx.fixConflictsRegex,
-				ctx.fixConflictsPattern,
-			),
-		)
-
-		slog.Debug(
-			"auto-fix: new target generated",
-			slog.Any("match", change),
-		)
+		ctx.fixTarget(change)
 	}
 
 	return
@@ -318,27 +405,6 @@ func checkForbiddenCharacters(path string) string {
 	}
 
 	return ""
-}
-
-// isTargetLengthExceeded is responsible for ensuring that the target name length
-// does not exceed the maximum value on each supported rating system.
-func isTargetLengthExceeded(target string) bool {
-	// Get the standalone filename
-	filename := filepath.Base(target)
-
-	// max length of 255 characters in windows
-	if runtime.GOOS == osutil.Windows &&
-		len([]rune(filename)) > windowsMaxFileCharLength {
-		return true
-	}
-
-	if runtime.GOOS != osutil.Windows &&
-		len([]byte(filename)) > unixMaxBytes {
-		// max length of 255 bytes on Linux and other unix-based OSes
-		return true
-	}
-
-	return false
 }
 
 // checkTrailingPeriodConflictInWindows reports if the file renaming has
@@ -403,16 +469,14 @@ func checkTrailingPeriodConflictInWindows(
 }
 
 // checkFileNameLengthConflict reports if the file renaming has resulted in a
-// name that is longer than the acceptable limit (255 characters in Windows and
-// 255 bytes on Unix). This conflict is automatically fixed by removing the
-// excess characters/bytes until the name is under the limit.
+// name that exceeds 255 UTF-16 units on Windows or 255 bytes on Unix.
+// Auto-fix trims the stem while retaining the extension.
 func checkFileNameLengthConflict(
 	ctx *validationCtx,
 ) (conflictDetected bool) {
 	change := ctx.changes[ctx.changeIndex]
 
-	exceeded := isTargetLengthExceeded(change.Target)
-	if !exceeded {
+	if filenameLength(filepath.Base(change.Target)) <= maxFilenameLength {
 		return
 	}
 
@@ -428,43 +492,14 @@ func checkFileNameLengthConflict(
 		return
 	}
 
-	if runtime.GOOS == osutil.Windows {
-		// trim filename so that it's less than 255 characters
-		filename := []rune(filepath.Base(change.Target))
-		ext := []rune(filepath.Ext(string(filename)))
-		f := []rune(
-			pathutil.StripExtension(string(filename)),
-		)
-		index := windowsMaxFileCharLength - len(ext)
-		f = f[:index]
-		change.AutoFixTarget(string(f) + string(ext))
-
-		slog.Debug(
-			"auto-fix: trim file name length",
-			slog.Any("match", change),
-		)
-
+	dir, stem, ext := splitTarget(change)
+	budget := maxFilenameLength - filenameLength(ext)
+	if budget < 0 {
+		slog.Debug("extension exceeds the filename limit", slog.Any("match", change))
+		ctx.unresolved = true
 		return
 	}
-
-	// trim filename so that it's no more than 255 bytes
-	filename := filepath.Base(change.Target)
-	ext := filepath.Ext(filename)
-	fileNoExt := pathutil.StripExtension(filename)
-	index := unixMaxBytes - len([]byte(ext))
-
-	for {
-		if len([]byte(fileNoExt)) > index {
-			frune := []rune(fileNoExt)
-			fileNoExt = string(frune[:len(frune)-1])
-
-			continue
-		}
-
-		break
-	}
-
-	change.AutoFixTarget(fileNoExt + ext)
+	change.AutoFixTarget(filepath.Join(dir, trimFilename(stem, budget)+ext))
 
 	slog.Debug(
 		"auto-fix: trim file name length",
@@ -528,12 +563,12 @@ func checkForbiddenCharactersConflict(
 	return
 }
 
-func checkAndHandleConflict(
-	ctx *validationCtx,
-	loopIndex *int,
-) (detected bool) {
-	// Slice of conflict-checking functions with consistent signatures
-	checks := []func(ctx *validationCtx) bool{
+func checkAndHandleConflict(ctx *validationCtx) bool {
+	if ctx.autoFix && ignoresSource(ctx.changes[ctx.changeIndex]) {
+		return checkSourceNotFoundConflict(ctx)
+	}
+
+	checks := [...]func(*validationCtx) bool{
 		checkEmptyFilenameConflict,
 		checkTrailingPeriodConflictInWindows,
 		checkFileNameLengthConflict,
@@ -541,38 +576,154 @@ func checkAndHandleConflict(
 		checkPathExistsConflict,
 		checkOverwritingPathConflict,
 		checkSourceNotFoundConflict,
-		checkSourceAlreadyRenamedConflict, // INFO: Needs to be the last check
 	}
 
-	for i, check := range checks {
-		detected = check(ctx)
-		if !detected {
-			continue
+	for _, check := range checks {
+		if check(ctx) {
+			return true
 		}
-
-		if !ctx.autoFix {
-			ctx.updateSeenPaths()
-			return detected
-		}
-
-		if i == len(checks)-1 {
-			// INFO: Special handling for checkTargetFileChangingConflict
-			// Restart the iteration from the beginning
-			*loopIndex = -1
-
-			clear(ctx.seenPaths)
-		} else {
-			*loopIndex-- // Go back an index for re-checking after fix
-		}
-
-		return detected
 	}
-
-	return detected
+	return !ctx.autoFix && checkSourceAlreadyRenamedConflict(ctx)
 }
 
-// detectConflicts checks the renamed files for various conflicts and
-// automatically fixes them if configured.
+func ignoresSource(change *file.Change) bool {
+	return change.Status == status.Ignored ||
+		change.Status == status.SourceNotFound
+}
+
+func vacatesSource(change *file.Change) bool {
+	return !ignoresSource(change) &&
+		!strings.EqualFold(change.SourcePath, change.TargetPath)
+}
+
+func movesSource(change *file.Change) bool {
+	return !ignoresSource(change) && change.SourcePath != change.TargetPath
+}
+
+func sameFile(source, target string) bool {
+	sourceInfo, err := os.Lstat(source)
+	if err != nil {
+		return false
+	}
+	targetInfo, err := os.Lstat(target)
+	return err == nil && os.SameFile(sourceInfo, targetInfo)
+}
+
+// orderChanges follows each target to its current owner, then emits the moves
+// from the free end of the chain back to its start.
+func (ctx *validationCtx) orderChanges() {
+	ordered := make(file.Changes, 0, len(ctx.changes))
+	done := make(map[*file.Change]bool, len(ctx.changes))
+	onChain := make(map[*file.Change]bool)
+	var chain file.Changes
+
+	for _, start := range ctx.changes {
+		for ch := start; ch != nil && !done[ch]; {
+			onChain[ch] = true
+			chain = append(chain, ch)
+			if !movesSource(ch) {
+				break
+			}
+
+			next := ctx.sources[ch.TargetPath]
+			if next == nil || ignoresSource(next) {
+				break
+			}
+			if !vacatesSource(next) &&
+				(!movesSource(next) || !ctx.allowOverwrites || sameFile(next.SourcePath, next.TargetPath)) {
+				if !ctx.allowOverwrites || movesSource(next) {
+					slog.Debug("destination will stay occupied",
+						slog.Any("match", ch), slog.Any("destination_owner", next))
+					ch.Status = status.PathExists
+					ctx.fixTarget(ch)
+					if ctx.unresolved {
+						return
+					}
+					ctx.seenPaths[ch.TargetPath] = 0
+				}
+				break
+			}
+
+			if onChain[next] {
+				slog.Debug("detected rename cycle", slog.Any("match", next))
+				next.Status = status.SourceAlreadyRenamed
+				ctx.fixTarget(next)
+				if ctx.unresolved {
+					return
+				}
+				ctx.seenPaths[next.TargetPath] = 0
+				ordered = append(ordered, next)
+				done[next] = true
+				break
+			}
+			ch = next
+		}
+
+		for i := len(chain) - 1; i >= 0; i-- {
+			ch := chain[i]
+			if !done[ch] {
+				ordered = append(ordered, ch)
+				done[ch] = true
+			}
+
+			delete(onChain, ch)
+		}
+
+		chain = chain[:0]
+	}
+
+	if !ctx.preservesDirectoryOrder(ordered) {
+		return
+	}
+	if slog.Default().Enabled(context.Background(), slog.LevelDebug) {
+		reordered := 0
+		for i, ch := range ordered {
+			if ch != ctx.changes[i] {
+				reordered++
+			}
+		}
+		slog.Debug("ordered rename batch", slog.Int("changes", len(ordered)), slog.Int("reordered", reordered))
+	}
+	copy(ctx.changes, ordered)
+}
+
+func (ctx *validationCtx) preservesDirectoryOrder(ordered file.Changes) bool {
+	hasMovingDirectory := slices.ContainsFunc(
+		ordered,
+		func(ch *file.Change) bool {
+			return ch.IsDir && movesSource(ch)
+		},
+	)
+	if !hasMovingDirectory {
+		return true
+	}
+	before := make(map[*file.Change]int, len(ctx.changes))
+	after := make(map[*file.Change]int, len(ordered))
+	for i, ch := range ctx.changes {
+		before[ch] = i
+		after[ordered[i]] = i
+	}
+	for _, ch := range ordered {
+		if !movesSource(ch) {
+			continue
+		}
+		for path := ch.SourcePath; path != filepath.Dir(path); {
+			path = filepath.Dir(path)
+			parent := ctx.sources[path]
+			if parent != nil && parent.IsDir && movesSource(parent) &&
+				(before[parent] < before[ch]) != (after[parent] < after[ch]) {
+				slog.Debug("rename order would reverse a parent and child move",
+					slog.String("parent_source_path", parent.SourcePath),
+					slog.String("child_source_path", ch.SourcePath))
+				parent.Status = status.SourceAlreadyRenamed
+				ctx.unresolved = true
+				return false
+			}
+		}
+	}
+	return true
+}
+
 func detectConflicts(
 	changes file.Changes,
 	autoFix, allowOverwrites bool,
@@ -585,30 +736,54 @@ func detectConflicts(
 		allowOverwrites:     allowOverwrites,
 		fixConflictsRegex:   fixConflictsRegex,
 		fixConflictsPattern: fixConflictsPattern,
-		seenPaths:           make(map[string]int),
+		seenPaths:           make(map[string]int, len(changes)),
 	}
 
-	conflicts := make(map[int]string)
+	if autoFix {
+		ctx.sources = make(map[string]*file.Change, len(changes))
+		ctx.nextIncrement = make(map[targetKey]int)
 
-	for i := 0; i < len(ctx.changes); i++ {
-		change := ctx.changes[i]
+		for _, ch := range changes {
+			if ignoresSource(ch) {
+				continue
+			}
 
-		slog.Debug("checking for conflicts", slog.Any("match", change))
+			if ctx.sources[ch.SourcePath] != nil {
+				slog.Debug("duplicate rename source", slog.String("source_path", ch.SourcePath))
+				ch.Status = status.SourceAlreadyRenamed
+				return true
+			}
 
+			ctx.sources[ch.SourcePath] = ch
+		}
+	}
+
+	conflicts := false
+
+	for i := range changes {
 		ctx.changeIndex = i
 
-		detected := checkAndHandleConflict(&ctx, &i)
-		if detected {
-			conflicts[ctx.changeIndex] = change.SourcePath
-			continue
+		for checkAndHandleConflict(&ctx) {
+			if ctx.unresolved {
+				return true
+			}
+
+			if !autoFix {
+				conflicts = true
+				break
+			}
 		}
 
-		delete(conflicts, ctx.changeIndex)
-
-		ctx.updateSeenPaths()
+		if !autoFix || !ignoresSource(changes[i]) {
+			ctx.updateSeenPaths()
+		}
 	}
 
-	return len(conflicts) > 0
+	if autoFix {
+		ctx.orderChanges()
+	}
+
+	return conflicts || ctx.unresolved
 }
 
 // Validate detects and reports any conflicts that can occur while renaming a
