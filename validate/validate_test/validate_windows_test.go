@@ -4,7 +4,9 @@
 package validate_test
 
 import (
+	"strings"
 	"testing"
+	"unicode/utf16"
 
 	"github.com/ayoisaiah/f2/v2/internal/file"
 	"github.com/ayoisaiah/f2/v2/internal/status"
@@ -94,16 +96,16 @@ func TestValidateWindows(t *testing.T) {
 			ConflictDetected: true,
 		},
 		{
-			Name: "up to 255 emoji characters should not cause a conflict",
+			Name: "255 UTF-16 code units should not cause a conflict",
 			Changes: file.Changes{
 				{
 					Source:  "1984.pdf",
-					Target:  "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+					Target:  strings.Repeat("😀", 127) + "a",
 					BaseDir: "ebooks",
 				},
 			},
 			Want: []string{
-				"ebooks/😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+				"ebooks/" + strings.Repeat("😀", 127) + "a",
 			},
 		},
 		{
@@ -135,4 +137,14 @@ func TestValidateWindows(t *testing.T) {
 	}
 
 	validateTest(t, testCases)
+}
+
+func TestValidateWindowsMaxLengthEmojiCycle(t *testing.T) {
+	runWithDeadline(t, func() {
+		// 125 emoji and a five-unit ASCII suffix fill the 255-unit component limit.
+		prefix := strings.Repeat("😀", 125)
+		validateFileCycle(t, prefix+"1.txt", prefix+"2.txt", false, func(name string) int {
+			return len(utf16.Encode([]rune(name)))
+		})
+	})
 }
