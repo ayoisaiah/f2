@@ -28,7 +28,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-24.04, macos-latest, windows-latest]
 
     steps:
       - uses: actions/checkout@v6
@@ -46,7 +46,7 @@ jobs:
             tools.sum
 
       - name: Install Exiftool (Ubuntu)
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-24.04'
         run: sudo apt-get update && sudo apt-get install -y libimage-exiftool-perl
 
       - name: Install Exiftool (macOS)
@@ -73,7 +73,7 @@ jobs:
         run: go test ./... -coverprofile=coverage.out -coverpkg=.
 
       - name: Run Go Vulnerability Check
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-24.04'
         run: just vulncheck
 
   trigger_stable_release:
