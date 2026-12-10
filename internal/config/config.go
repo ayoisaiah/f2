@@ -424,10 +424,12 @@ func (c *Config) setDefaultOpts(cmd *cli.Command) error {
 		c.FixConflictsPatternRegex = defaultFixConflictsPatternRegex
 	} else {
 		pattern := c.FixConflictsPattern
+
 		match := customFixConflictsPatternRegex.FindStringSubmatchIndex(pattern)
 		if match == nil {
 			return errParsingFixConflictsPattern.Fmt(pattern)
 		}
+
 		prefix, counter, suffix := pattern[:match[4]], pattern[match[4]:match[5]], pattern[match[5]:]
 		c.FixConflictsPatternRegex = regexp.MustCompile(
 			regexp.QuoteMeta(prefix) + `(\d+)` + regexp.QuoteMeta(suffix),

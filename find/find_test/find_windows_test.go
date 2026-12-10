@@ -35,7 +35,7 @@ func setupWindowsHidden(t *testing.T, testDir string) (teardown func()) {
 			}
 
 			if !d.IsDir() && filepath.Base(path)[0] == 46 {
-				setHidden((path))
+				setHidden(path)
 			}
 
 			return nil

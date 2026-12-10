@@ -373,13 +373,22 @@ func TestValidateThreeFileCycle(t *testing.T) {
 			{Source: "c.txt", Target: "a.txt", BaseDir: dir, Status: status.OK},
 		}
 		testutil.UpdateFileChanges(changes)
+
 		conf := testutil.GetConfig(t, &testutil.TestCase{Args: autoFixArgs}, dir)
-		if validate.Validate(changes, true, false, conf.FixConflictsPatternRegex, conf.FixConflictsPattern) {
+		if validate.Validate(
+			changes,
+			true,
+			false,
+			conf.FixConflictsPatternRegex,
+			conf.FixConflictsPattern,
+		) {
 			t.Fatal("expected the three-file cycle to be resolved")
 		}
+
 		if err := rename.NewRenamer(conf).Rename(changes); err != nil {
 			t.Fatal(err)
 		}
+
 		checkFileContents(t, dir, "b(1).txt", "a.txt")
 		checkFileContents(t, dir, "a.txt", "c.txt")
 		checkFileContents(t, dir, "c.txt", "b.txt")
@@ -394,6 +403,7 @@ func TestValidateCycleSkipsOccupiedSuffixes(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
+
 		validateTest(t, []testutil.TestCase{
 			{
 				Name: "skip a reserved target and an existing file",
@@ -425,6 +435,7 @@ func runWithDeadline(t *testing.T, run func()) {
 	if os.Getenv(childEnv) == t.Name() {
 		run()
 		t.Log(completed)
+
 		return
 	}
 
@@ -444,15 +455,22 @@ func runWithDeadline(t *testing.T, run func()) {
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		t.Fatalf("validation subprocess exceeded its %s deadline\n%s", deadline, output)
 	}
+
 	if err != nil {
 		t.Fatalf("validation subprocess failed: %v\n%s", err, output)
 	}
+
 	if !strings.Contains(string(output), completed) {
 		t.Fatalf("validation subprocess did not complete the test body\n%s", output)
 	}
 }
 
-func validateFileCycle(t *testing.T, nameA, nameB string, expectUnresolved bool, filenameLength func(string) int) {
+func validateFileCycle(
+	t *testing.T,
+	nameA, nameB string,
+	expectUnresolved bool,
+	filenameLength func(string) int,
+) {
 	t.Helper()
 
 	dir := t.TempDir()
@@ -462,18 +480,27 @@ func validateFileCycle(t *testing.T, nameA, nameB string, expectUnresolved bool,
 		{Source: nameB, Target: nameA, BaseDir: dir, Status: status.OK},
 	}
 	testutil.UpdateFileChanges(changes)
+
 	conf := testutil.GetConfig(t, &testutil.TestCase{Args: autoFixArgs}, dir)
 
-	conflict := validate.Validate(changes, conf.AutoFixConflicts, conf.AllowOverwrites, conf.FixConflictsPatternRegex, conf.FixConflictsPattern)
+	conflict := validate.Validate(
+		changes,
+		conf.AutoFixConflicts,
+		conf.AllowOverwrites,
+		conf.FixConflictsPatternRegex,
+		conf.FixConflictsPattern,
+	)
 	if conflict != expectUnresolved {
 		t.Fatalf("unresolved conflict = %t, want %t", conflict, expectUnresolved)
 	}
+
 	if expectUnresolved {
 		if changes[0].Status != status.SourceAlreadyRenamed ||
 			changes[0].TargetPath != filepath.Join(dir, nameB) ||
 			changes[1].TargetPath != filepath.Join(dir, nameA) {
 			t.Fatalf("expected an unresolved cycle with the original targets, got %v", changes)
 		}
+
 		return
 	}
 
@@ -481,17 +508,26 @@ func validateFileCycle(t *testing.T, nameA, nameB string, expectUnresolved bool,
 		if base := filepath.Base(ch.TargetPath); filenameLength(base) > 255 {
 			t.Fatalf("invalid target %q", base)
 		}
+
 		if ch.SourcePath == ch.TargetPath || ch.Status == status.Ignored {
 			t.Fatalf("rename was skipped for %q", ch.Source)
 		}
 	}
+
 	if err := rename.NewRenamer(conf).Rename(changes); err != nil {
 		t.Fatalf("execute rename plan: %v", err)
 	}
+
 	for _, ch := range changes {
 		got, err := os.ReadFile(ch.TargetPath)
 		if err != nil || string(got) != ch.Source {
-			t.Fatalf("target %q: got contents %q, want %q (read error: %v)", ch.TargetPath, got, ch.Source, err)
+			t.Fatalf(
+				"target %q: got contents %q, want %q (read error: %v)",
+				ch.TargetPath,
+				got,
+				ch.Source,
+				err,
+			)
 		}
 	}
 }
@@ -500,49 +536,71 @@ func makeAcyclicChain(tb testing.TB, count int) file.Changes {
 	tb.Helper()
 
 	dir := tb.TempDir()
+
 	changes := make(file.Changes, count)
 	for i := range count {
 		src := fmt.Sprintf("page-%04d.txt", i+1)
 		dst := fmt.Sprintf("page-%04d.txt", i+2)
+
 		if err := os.WriteFile(filepath.Join(dir, src), nil, 0o600); err != nil {
 			tb.Fatal(err)
 		}
+
 		changes[i] = &file.Change{Source: src, Target: dst, BaseDir: dir, Status: status.OK}
 	}
+
 	testutil.UpdateFileChanges(changes)
+
 	return changes
 }
 
 func TestValidateLargeAcyclicChain(t *testing.T) {
 	changes := makeAcyclicChain(t, 100)
+
 	want := make([]string, len(changes))
 	for i, ch := range changes {
 		want[len(changes)-1-i] = ch.TargetPath
 	}
 
 	validateTest(t, []testutil.TestCase{
-		{Name: "auto fix large acyclic chain of existing files", Changes: changes, Want: want, Args: autoFixArgs},
+		{
+			Name:    "auto fix large acyclic chain of existing files",
+			Changes: changes,
+			Want:    want,
+			Args:    autoFixArgs,
+		},
 	})
 }
 
 func TestValidateCollidingTargets(t *testing.T) {
 	runWithDeadline(t, func() {
 		const count, occupied = 1000, 100
+
 		changes := makeAcyclicChain(t, count)
+
 		dir := changes[0].BaseDir
 		for i := 1; i <= occupied; i++ {
 			writeTestFiles(t, dir, fmt.Sprintf("shared(%d).txt", i))
 		}
+
 		want := make([]string, count)
 		want[0] = filepath.Join(dir, "shared.txt")
+
 		for i, ch := range changes {
 			ch.AutoFixTarget("shared.txt")
+
 			if i > 0 {
 				want[i] = filepath.Join(dir, fmt.Sprintf("shared(%d).txt", occupied+i))
 			}
 		}
+
 		validateTest(t, []testutil.TestCase{
-			{Name: "reserve unique targets after occupied suffixes", Changes: changes, Want: want, Args: autoFixArgs},
+			{
+				Name:    "reserve unique targets after occupied suffixes",
+				Changes: changes,
+				Want:    want,
+				Args:    autoFixArgs,
+			},
 		})
 	})
 }
@@ -557,25 +615,37 @@ func BenchmarkValidateCollidingTargets(b *testing.B) {
 
 func benchmarkValidate(b *testing.B, sizes []int, sharedTarget string) {
 	b.Helper()
+
 	for _, count := range sizes {
 		b.Run(fmt.Sprint(count), func(b *testing.B) {
 			original := makeAcyclicChain(b, count)
 			conf := testutil.GetConfig(b, &testutil.TestCase{Args: autoFixArgs}, ".")
 			changes := make(file.Changes, count)
+
 			for b.Loop() {
 				b.StopTimer()
+
 				for i, ch := range original {
 					target := ch.Target
 					if sharedTarget != "" {
 						target = sharedTarget
 					}
+
 					changes[i] = &file.Change{
 						Source: ch.Source, Target: target, BaseDir: ch.BaseDir, Status: status.OK,
 					}
 				}
+
 				testutil.UpdateFileChanges(changes)
 				b.StartTimer()
-				if validate.Validate(changes, conf.AutoFixConflicts, conf.AllowOverwrites, conf.FixConflictsPatternRegex, conf.FixConflictsPattern) {
+
+				if validate.Validate(
+					changes,
+					conf.AutoFixConflicts,
+					conf.AllowOverwrites,
+					conf.FixConflictsPatternRegex,
+					conf.FixConflictsPattern,
+				) {
 					b.Fatal("unexpected conflict")
 				}
 			}
@@ -585,6 +655,7 @@ func benchmarkValidate(b *testing.B, sizes []int, sharedTarget string) {
 
 func writeTestFiles(t *testing.T, dir string, names ...string) {
 	t.Helper()
+
 	for _, name := range names {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(name), 0o600); err != nil {
 			t.Fatal(err)
@@ -607,6 +678,7 @@ func TestValidateDestinationOwners(t *testing.T) {
 			t.Run(fmt.Sprintf("%s/overwrite=%t", tc.name, overwrite), func(t *testing.T) {
 				dir := t.TempDir()
 				writeTestFiles(t, dir, "a.txt")
+
 				if tc.ownerStatus != status.SourceNotFound {
 					writeTestFiles(t, dir, "B.txt")
 				}
@@ -616,12 +688,21 @@ func TestValidateDestinationOwners(t *testing.T) {
 					{Source: "B.txt", Target: tc.ownerTarget, BaseDir: dir, Status: tc.ownerStatus},
 				}
 				testutil.UpdateFileChanges(changes)
+
 				conf := testutil.GetConfig(t, &testutil.TestCase{Args: autoFixArgs}, dir)
 				conf.AllowOverwrites = overwrite
 				_, caseAlias := os.Stat(filepath.Join(dir, "b.txt"))
-				if validate.Validate(changes, true, overwrite, conf.FixConflictsPatternRegex, conf.FixConflictsPattern) {
+
+				if validate.Validate(
+					changes,
+					true,
+					overwrite,
+					conf.FixConflictsPatternRegex,
+					conf.FixConflictsPattern,
+				) {
 					t.Fatal("unexpected conflict")
 				}
+
 				if err := rename.NewRenamer(conf).Rename(changes); err != nil {
 					t.Fatal(err)
 				}
@@ -631,7 +712,9 @@ func TestValidateDestinationOwners(t *testing.T) {
 					(tc.name == "case-only" && caseAlias == nil) {
 					incoming = "B(1).txt"
 				}
+
 				checkFileContents(t, dir, incoming, "a.txt")
+
 				if tc.name == "case-only" {
 					checkFileContents(t, dir, "b.txt", "B.txt")
 				} else if !overwrite && tc.ownerStatus != status.SourceNotFound {
@@ -644,6 +727,7 @@ func TestValidateDestinationOwners(t *testing.T) {
 
 func checkFileContents(t *testing.T, dir, name, want string) {
 	t.Helper()
+
 	got, err := os.ReadFile(filepath.Join(dir, name))
 	if err != nil || string(got) != want {
 		t.Fatalf("%s: contents = %q, want %q (read error: %v)", name, got, want, err)
@@ -670,6 +754,7 @@ func TestValidateKeepsDirectoryAfterItsChild(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(dir, "parent"), 0o700); err != nil {
 		t.Fatal(err)
 	}
+
 	writeTestFiles(t, dir, "other.txt", "parent/child.txt")
 	changes := file.Changes{
 		{Source: "other.txt", Target: "parent", BaseDir: dir, Status: status.OK},
@@ -677,10 +762,18 @@ func TestValidateKeepsDirectoryAfterItsChild(t *testing.T) {
 		{Source: "parent", Target: "moved", BaseDir: dir, IsDir: true, Status: status.OK},
 	}
 	testutil.UpdateFileChanges(changes)
+
 	conf := testutil.GetConfig(t, &testutil.TestCase{Args: autoFixArgs}, dir)
-	if !validate.Validate(changes, true, false, conf.FixConflictsPatternRegex, conf.FixConflictsPattern) {
+	if !validate.Validate(
+		changes,
+		true,
+		false,
+		conf.FixConflictsPatternRegex,
+		conf.FixConflictsPattern,
+	) {
 		t.Fatal("expected a conflict before moving a parent ahead of its child")
 	}
+
 	if changes[2].Source != "parent" || changes[2].Status != status.SourceAlreadyRenamed {
 		t.Fatalf("expected the original order and a conflict on the parent, got %v", changes)
 	}
@@ -709,8 +802,15 @@ func TestValidateRejectsDuplicateSource(t *testing.T) {
 		{Source: "a.txt", Target: "c.txt", BaseDir: dir, Status: status.OK},
 	}
 	testutil.UpdateFileChanges(changes)
+
 	conf := testutil.GetConfig(t, &testutil.TestCase{Args: autoFixArgs}, dir)
-	if !validate.Validate(changes, true, false, conf.FixConflictsPatternRegex, conf.FixConflictsPattern) ||
+	if !validate.Validate(
+		changes,
+		true,
+		false,
+		conf.FixConflictsPatternRegex,
+		conf.FixConflictsPattern,
+	) ||
 		changes[1].Status != status.SourceAlreadyRenamed {
 		t.Fatalf("expected duplicate source conflict, got %v", changes)
 	}
@@ -741,9 +841,11 @@ func TestValidateRegexWithoutCounter(t *testing.T) {
 				{Source: "original.txt", Target: "backup.txt", BaseDir: dir, Status: status.OK},
 			}
 			testutil.UpdateFileChanges(changes)
+
 			if validate.Validate(changes, true, false, regexp.MustCompile(pattern), "(%d)") {
 				t.Fatal("expected the conflict to be resolved without an existing counter")
 			}
+
 			testutil.CompareTargetPath(t, []string{filepath.Join(dir, "backup(1).txt")}, changes)
 		})
 	}

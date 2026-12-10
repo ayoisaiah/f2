@@ -111,7 +111,11 @@ func (ctx *validationCtx) fixTarget(change *file.Change) {
 
 		counter, err = strconv.Atoi(stem[first[2]:first[3]])
 		if err != nil {
-			slog.Debug("cannot read conflict counter", slog.Any("match", change), slog.Any("error", err))
+			slog.Debug(
+				"cannot read conflict counter",
+				slog.Any("match", change),
+				slog.Any("error", err),
+			)
 
 			ctx.unresolved = true
 
@@ -716,7 +720,11 @@ func (ctx *validationCtx) orderChanges() {
 		}
 	}
 
-	slog.Debug("ordered rename batch", slog.Int("changes", len(ordered)), slog.Int("reordered", reordered))
+	slog.Debug(
+		"ordered rename batch",
+		slog.Int("changes", len(ordered)),
+		slog.Int("reordered", reordered),
+	)
 
 	copy(ctx.changes, ordered)
 }
