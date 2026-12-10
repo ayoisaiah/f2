@@ -423,14 +423,16 @@ func (c *Config) setDefaultOpts(cmd *cli.Command) error {
 		c.FixConflictsPattern = DefaultFixConflictsPattern
 		c.FixConflictsPatternRegex = defaultFixConflictsPatternRegex
 	} else {
-		if !customFixConflictsPatternRegex.MatchString(c.FixConflictsPattern) {
-			return errParsingFixConflictsPattern.Fmt(c.FixConflictsPattern)
+		pattern := c.FixConflictsPattern
+		match := customFixConflictsPatternRegex.FindStringSubmatchIndex(pattern)
+		if match == nil {
+			return errParsingFixConflictsPattern.Fmt(pattern)
 		}
-
-		r := regexp.MustCompile(`%(\d+)?d`)
+		prefix, counter, suffix := pattern[:match[4]], pattern[match[4]:match[5]], pattern[match[5]:]
 		c.FixConflictsPatternRegex = regexp.MustCompile(
-			r.ReplaceAllString(c.FixConflictsPattern, `(\d+)`),
+			regexp.QuoteMeta(prefix) + `(\d+)` + regexp.QuoteMeta(suffix),
 		)
+		c.FixConflictsPattern = strings.ReplaceAll(prefix, "%", "%%") + counter + strings.ReplaceAll(suffix, "%", "%%")
 	}
 
 	excludePattern := cmd.StringSlice("exclude")
