@@ -4,7 +4,28 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased](https://github.com/ayoisaiah/f2/compare/2.2.1...HEAD)
+## [Unreleased](https://github.com/ayoisaiah/f2/compare/v2.3.0...HEAD)
+
+## [2.3.0] - 2026-12-10
+
+### Added
+
+- Vietnamese translation of the README and documentation.
+
+### Changed
+
+- Improved performance for metadata extraction, time-based sorting, and file discovery.
+- Replaced swap-and-restart conflict resolution (`-F`) with topological ordering for rename chains and cycles, and unified cross-platform filename length limits (255 UTF-16 code units on Windows, 255 UTF-8 bytes on Unix).
+- Removed internal global state across config, replacement, and rename pipelines.
+
+### Fixed
+
+- Show the new target names in `--csv` dry runs and preserve absolute CSV targets.
+- Fixed recursive `--undo` when directories are renamed, missing, or have single-character names.
+- Escaped regex metacharacters and literal `%` in `--fix-conflicts-pattern`.
+- Prevented panics on empty replacements and empty variable matches.
+- Preserved relative order of equal items when sorting.
+- Ensured backup files are closed after writing and error messages are not lost.
 
 ## [2.2.1] - 2025-09-14
 
@@ -444,6 +465,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 - Initial release.
 
+[2.3.0]: https://github.com/ayoisaiah/f2/compare/v2.2.2...v2.3.0
 [2.2.1]: https://github.com/ayoisaiah/f2/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/ayoisaiah/f2/compare/v2.1.2...v2.2.0
 [2.1.2]: https://github.com/ayoisaiah/f2/compare/v2.1.1...v2.1.2
