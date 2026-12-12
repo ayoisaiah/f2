@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   release_stable:
@@ -92,5 +93,3 @@ jobs:
     uses: ./.github/workflows/npm.yml
     with:
       ref: ${{ inputs.tag_name || github.event.client_payload.tag_name }}
-    secrets:
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
