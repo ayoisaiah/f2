@@ -62,6 +62,12 @@ jobs:
             go.sum
             tools.sum
 
+      - name: Install Just
+        uses: taiki-e/install-action@just
+
+      - name: Run Go Vulnerability Check
+        run: just vulncheck
+
       - name: Create stable release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -75,9 +81,6 @@ jobs:
               --generate-notes \
               --draft
           fi
-
-      - name: Install Just
-        uses: taiki-e/install-action@just
 
       - name: Run Goreleaser
         run: just release
