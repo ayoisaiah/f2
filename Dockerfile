@@ -1,6 +1,8 @@
 # Build stage
 ARG GO_VERSION=1.27.3
-FROM golang:${GO_VERSION}-alpine AS builder
+FROM --platform=$BUILDPLATFORM golang:${GO_VERSION}-alpine AS builder
+ARG TARGETOS
+ARG TARGETARCH
 
 # Set the working directory
 WORKDIR /build
@@ -16,7 +18,7 @@ RUN go mod download
 COPY . .
 
 # Build the binary with optimizations
-RUN CGO_ENABLED=0 go build -ldflags="-s -w" -trimpath -o /usr/bin/f2 ./cmd/f2
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -ldflags="-s -w" -trimpath -o /usr/bin/f2 ./cmd/f2
 
 # Final stage
 FROM alpine:3.21 AS final
