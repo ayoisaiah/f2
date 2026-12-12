@@ -85,3 +85,12 @@ jobs:
 
       - name: Run Goreleaser
         run: just release
+
+  publish_npm:
+    name: Publish to NPM
+    needs: release_stable
+    uses: ./.github/workflows/npm.yml
+    with:
+      ref: ${{ inputs.tag_name || github.event.client_payload.tag_name }}
+    secrets:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

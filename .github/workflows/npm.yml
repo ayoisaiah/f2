@@ -2,8 +2,15 @@ name: Publish to NPM
 
 on:
   workflow_dispatch:
-  release:
-    types: [published]
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Git ref/tag to publish'
+        required: false
+        type: string
+    secrets:
+      NPM_TOKEN:
+        required: true
 
 permissions:
   contents: read
@@ -12,11 +19,13 @@ jobs:
   publish_npm:
     name: Publish new F2 version
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
       - name: Check out the code
         uses: actions/checkout@v6
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0
 
       - name: Load .env file
