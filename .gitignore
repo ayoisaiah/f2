@@ -20,3 +20,6 @@ tags
 
 # Dependency directories (remove the comment below to include it)
 # vendor/
+docs/node_modules/
+docs/.vitepress/dist/
+docs/.vitepress/cache/

@@ -9,12 +9,14 @@ on:
       - v*
     paths-ignore:
       - 'docs/**'
+      - 'i18n/**'
       - '*.md'
   pull_request:
     branches:
       - master
     paths-ignore:
       - 'docs/**'
+      - 'i18n/**'
       - '*.md'
 
 concurrency:

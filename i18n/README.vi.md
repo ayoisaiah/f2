@@ -1,4 +1,4 @@
-**Đọc bằng ngôn ngữ khác:** [English](/README.md) | [Deutsch](/docs/README.de.md) | [Español](/docs/README.es.md) | [Français](/docs/README.fr.md) | [Português](/docs/README.pt.md) | [Русский](/docs/README.ru.md) | [繁體中文](/docs/README.zh.md) | Tiếng Việt
+**Đọc bằng ngôn ngữ khác:** [English](/README.md) | [Deutsch](/i18n/README.de.md) | [Español](/i18n/README.es.md) | [Français](/i18n/README.fr.md) | [Português](/i18n/README.pt.md) | [Русский](/i18n/README.ru.md) | [繁體中文](/i18n/README.zh.md) | Tiếng Việt
 
 [![f2](https://ik.imagekit.io/turnupdev/f2_logo_02eDMiVt7.png)](https://ik.imagekit.io/turnupdev/f2_logo_02eDMiVt7.png)
 

@@ -6,10 +6,12 @@ on:
       - master
     paths-ignore:
       - 'docs/**'
+      - 'i18n/**'
       - '*.md'
   pull_request:
     paths-ignore:
       - 'docs/**'
+      - 'i18n/**'
       - '*.md'
 
 concurrency:

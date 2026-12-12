@@ -1,4 +1,4 @@
-**以其他語言閱讀此文檔：**[English](/README.md) | [Deutsch](/docs/README.de.md) | [Español](/docs/README.es.md) | [Français](/docs/README.fr.md) | [Português](/docs/README.pt.md) | [Русский](/docs/README.ru.md) | [Tiếng Việt](/docs/README.vi.md)
+**以其他語言閱讀此文檔：**[English](/README.md) | [Deutsch](/i18n/README.de.md) | [Español](/i18n/README.es.md) | [Français](/i18n/README.fr.md) | [Português](/i18n/README.pt.md) | [Русский](/i18n/README.ru.md) | [Tiếng Việt](/i18n/README.vi.md)
 
 <p align="center">
    <img src="https://ik.imagekit.io/turnupdev/f2_logo_02eDMiVt7.png" width="250" height="250" alt="f2">
