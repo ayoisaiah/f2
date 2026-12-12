@@ -4,6 +4,9 @@ git:
   ignore_tags:
     - nightly
 
+release:
+  replace_existing_artifacts: true
+
 before:
   hooks:
     - go mod download
