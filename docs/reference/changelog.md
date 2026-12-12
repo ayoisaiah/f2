@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## 2.3.0 (2026-12-10)
+
+### Added
+
+- Vietnamese translation of the README and documentation.
+
+### Changed
+
+- Improved performance for metadata extraction, time-based sorting, and file discovery.
+- Replaced swap-and-restart conflict resolution (`-F`) with topological ordering for rename chains and cycles, and unified cross-platform filename length limits (255 UTF-16 code units on Windows, 255 UTF-8 bytes on Unix).
+- Removed internal global state across config, replacement, and rename pipelines.
+
+### Fixed
+
+- Show the new target names in `--csv` dry runs and preserve absolute CSV targets.
+- Fixed recursive `--undo` when directories are renamed, missing, or have single-character names.
+- Escaped regex metacharacters and literal `%` in `--fix-conflicts-pattern`.
+- Prevented panics on empty replacements and empty variable matches.
+- Preserved relative order of equal items when sorting.
+- Ensured backup files are closed after writing and error messages are not lost.
+
 ## 2.2.2 (2025-11-10)
 
 - 8fd3279 append forbidden characters to status message
