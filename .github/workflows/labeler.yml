@@ -2,16 +2,20 @@ name: Update issue labels
 
 on:
   workflow_dispatch:
-  pull_request:
+  push:
     branches:
       - master
     paths:
       - .github/labels.yml
       - .github/workflows/labeler.yml
 
+permissions:
+  issues: write
+
 jobs:
   labeler:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@v6

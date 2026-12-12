@@ -24,6 +24,7 @@ jobs:
   release_stable:
     name: Release stable version
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v6

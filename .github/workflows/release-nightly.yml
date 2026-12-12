@@ -5,6 +5,10 @@ on:
   push:
     branches:
       - master
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+      - '.github/**'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -17,6 +21,7 @@ jobs:
   create_nightly_tag:
     name: Create nightly tag for master branch
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     if: github.ref_type == 'branch'
     steps:
       - name: Checkout
@@ -38,6 +43,7 @@ jobs:
     needs: create_nightly_tag
     name: Release nightly version
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       GH_REPO: ${{ github.repository }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
