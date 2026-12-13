@@ -8,7 +8,6 @@
   <a href="http://makeapullrequest.com"><img src="https://img.shields.io/badge/PRs-приветствуются-brightgreen.svg?style=flat" alt=""></a>
   <a href="https://github.com/ayoisaiah/F2/actions"><img src="https://github.com/ayoisaiah/F2/actions/workflows/test.yml/badge.svg" alt="Действия Github"></a>
   <a href="https://golang.org"><img src="https://img.shields.io/badge/Сделано%20на-Go-1f425f.svg" alt="сделано-на-Go"></a>
-  <a href="https://goreportcard.com/report/github.com/ayoisaiah/f2"><img src="https://goreportcard.com/badge/github.com/ayoisaiah/f2" alt="GoReportCard"></a>
   <a href="https://github.com/ayoisaiah/f2"><img src="https://img.shields.io/github/go-mod/go-version/ayoisaiah/f2.svg" alt="Версия Go.mod"></a>
   <a href="https://github.com/ayoisaiah/f2/blob/master/LICENCE"><img src="https://img.shields.io/github/license/ayoisaiah/f2.svg" alt="ЛИЦЕНЗИЯ"></a>
   <a href="https://github.com/ayoisaiah/f2/releases/"><img src="https://img.shields.io/github/release/ayoisaiah/f2.svg" alt="Последняя версия"></a>

@@ -2,7 +2,7 @@
 
 [![f2](https://ik.imagekit.io/turnupdev/f2_logo_02eDMiVt7.png)](https://ik.imagekit.io/turnupdev/f2_logo_02eDMiVt7.png)
 
-[![](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat)](http://makeapullrequest.com) [![Github Actions](https://github.com/ayoisaiah/F2/actions/workflows/test.yml/badge.svg)](https://github.com/ayoisaiah/F2/actions) [![made-with-Go](https://img.shields.io/badge/Made%20with-Go-1f425f.svg)](https://golang.org) [![GoReportCard](https://goreportcard.com/badge/github.com/ayoisaiah/f2)](https://goreportcard.com/report/github.com/ayoisaiah/f2) [![Go.mod version](https://img.shields.io/github/go-mod/go-version/ayoisaiah/f2.svg)](https://github.com/ayoisaiah/f2) [![LICENCE](https://img.shields.io/github/license/ayoisaiah/f2.svg)](https://github.com/ayoisaiah/f2/blob/master/LICENCE) [![Latest release](https://img.shields.io/github/release/ayoisaiah/f2.svg)](https://github.com/ayoisaiah/f2/releases/)
+[![](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat)](http://makeapullrequest.com) [![Github Actions](https://github.com/ayoisaiah/F2/actions/workflows/test.yml/badge.svg)](https://github.com/ayoisaiah/F2/actions) [![made-with-Go](https://img.shields.io/badge/Made%20with-Go-1f425f.svg)](https://golang.org) [![Go.mod version](https://img.shields.io/github/go-mod/go-version/ayoisaiah/f2.svg)](https://github.com/ayoisaiah/f2) [![LICENCE](https://img.shields.io/github/license/ayoisaiah/f2.svg)](https://github.com/ayoisaiah/f2/blob/master/LICENCE) [![Latest release](https://img.shields.io/github/release/ayoisaiah/f2.svg)](https://github.com/ayoisaiah/f2/releases/)
 
 # F2 - Đổi tên hàng loạt trên dòng lệnh
 
