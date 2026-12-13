@@ -55,7 +55,7 @@ clave:
 ## ⚡ Instalación
 
 Si eres un desarrollador de Go, F2 se puede instalar con `go install` (requiere
-v1.23 o posterior):
+v1.27 o posterior):
 
 ```bash
 go install github.com/ayoisaiah/f2/v2/cmd/f2@latest

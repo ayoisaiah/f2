@@ -56,7 +56,7 @@ Comparé à d'autres outils de renommage, F2 offre plusieurs avantages clés:
 ## ⚡ Installation
 
 Si vous êtes un développeur Go, F2 peut être installé avec `go install`
-(nécessite la v1.23 ou une version ultérieure):
+(nécessite la v1.27 ou une version ultérieure):
 
 ```bash
 go install github.com/ayoisaiah/f2/v2/cmd/f2@latest

@@ -54,7 +54,7 @@ vantagens importantes:
 ## ⚡ Instalação
 
 Se você é um desenvolvedor Go, o F2 pode ser instalado com `go install` (requer
-v1.23 ou posterior):
+v1.27 ou posterior):
 
 ```bash
 go install github.com/ayoisaiah/f2/v2/cmd/f2@latest

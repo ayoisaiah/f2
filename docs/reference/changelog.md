@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 2.3.1 (2026-12-13)
+
+### Added
+
+- Arabic translation of CLI help and messages.
+
+### Fixed
+
+- Reset skipped number offsets when `--reset-index-per-dir` is enabled.
+
 ## 2.3.0 (2026-12-10)
 
 ### Added

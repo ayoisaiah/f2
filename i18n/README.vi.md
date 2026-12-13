@@ -40,7 +40,7 @@ rõ ràng, giúp bạn khai thác tối đa tính năng mà không bị rối.
 ## ⚡ Cài đặt
 
 Nếu bạn là lập trình viên Go, có thể cài F2 bằng `go install` (yêu cầu phiên bản
-1.23 trở lên):
+1.27 trở lên):
 
 ```
 go install github.com/ayoisaiah/f2/v2/cmd/f2@latest

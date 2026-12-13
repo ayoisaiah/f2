@@ -4,7 +4,17 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased](https://github.com/ayoisaiah/f2/compare/v2.3.0...HEAD)
+## [Unreleased](https://github.com/ayoisaiah/f2/compare/v2.3.1...HEAD)
+
+## [2.3.1] - 2026-12-13
+
+### Added
+
+- Arabic translation of CLI help and messages.
+
+### Fixed
+
+- Reset skipped number offsets when `--reset-index-per-dir` is enabled.
 
 ## [2.3.0] - 2026-12-10
 
@@ -465,6 +475,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 - Initial release.
 
+[2.3.1]: https://github.com/ayoisaiah/f2/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/ayoisaiah/f2/compare/v2.2.2...v2.3.0
 [2.2.1]: https://github.com/ayoisaiah/f2/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/ayoisaiah/f2/compare/v2.1.2...v2.2.0
