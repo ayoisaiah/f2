@@ -205,6 +205,40 @@ func TestIndexing(t *testing.T) {
 				"--reset-index-per-dir",
 			},
 		},
+		{
+			Name: "reset index per directory when skipping numbers",
+			Changes: file.Changes{
+				{
+					BaseDir: "folder1",
+					Source:  "f1.log",
+				},
+				{
+					BaseDir: "folder1",
+					Source:  "f2.log",
+				},
+				{
+					BaseDir: "folder2",
+					Source:  "f3.log",
+				},
+				{
+					BaseDir: "folder2",
+					Source:  "f4.log",
+				},
+			},
+			Want: []string{
+				"folder1/f1_1.log",
+				"folder1/f2_3.log",
+				"folder2/f3_1.log",
+				"folder2/f4_3.log",
+			},
+			Args: []string{
+				"-f",
+				".*",
+				"-r",
+				"{f}_{%d<2>}{ext}",
+				"--reset-index-per-dir",
+			},
+		},
 	}
 
 	replaceTest(t, testCases)

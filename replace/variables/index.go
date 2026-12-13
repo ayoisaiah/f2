@@ -28,6 +28,9 @@ func (iv *indexVars) Replace(
 		if change.BaseDir != iv.currentBaseDir {
 			// track the position at which the base directory changed
 			iv.newDirIndex = change.Position
+			// numbers skipped in the previous directory shouldn't push
+			// the index forward in this one
+			clear(iv.offset)
 		}
 	}
 
