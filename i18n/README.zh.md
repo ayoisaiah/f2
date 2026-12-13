@@ -31,7 +31,7 @@
 
 ## ⚡ 安裝
 
-Go 開發者可通過 `go install` 安裝（需要 Go v1.23 或更高版本）：
+Go 開發者可通過 `go install` 安裝（需要 Go v1.27 或更高版本）：
 
 ```bash
 go install github.com/ayoisaiah/f2/v2/cmd/f2@latest

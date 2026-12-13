@@ -50,7 +50,7 @@ Compared to other renaming tools, F2 offers several key advantages:
 
 ## ⚡ Installation
 
-If you're a Go developer, F2 can be installed with `go install` (requires v1.23
+If you're a Go developer, F2 can be installed with `go install` (requires v1.27
 or later):
 
 ```bash

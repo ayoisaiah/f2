@@ -54,7 +54,7 @@ Im Vergleich zu anderen Umbenennungstools bietet F2 mehrere wichtige Vorteile:
 ## ⚡ Installation
 
 Wenn Sie ein Go-Entwickler sind, kann F2 mit `go install` installiert werden
-(erfordert v1.23 oder höher):
+(erfordert v1.27 oder höher):
 
 ```bash
 go install github.com/ayoisaiah/f2/v2/cmd/f2@latest
