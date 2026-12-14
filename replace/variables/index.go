@@ -53,6 +53,23 @@ func (iv *indexVars) Replace(
 			return err
 		}
 
+		// Numbers skipped for earlier files still count, so carry the offsets
+		// of the plain index variables over to the new ones
+		offsets := make(map[string]int)
+
+		for i := range iv.matches {
+			v := iv.matches[i].submatch[0]
+			if _, ok := offsets[v]; !ok && !iv.matches[i].isCaptureVar {
+				offsets[v] = iv.offset[i]
+			}
+		}
+
+		for i := range numVar.matches {
+			if !numVar.matches[i].isCaptureVar {
+				numVar.offset[i] = offsets[numVar.matches[i].submatch[0]]
+			}
+		}
+
 		iv.matches = numVar.matches
 		iv.offset = numVar.offset
 	}
