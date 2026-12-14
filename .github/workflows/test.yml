@@ -35,14 +35,14 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Load .env file
         shell: bash
         run: grep -v '^#' .env | sed 's/"//g' >> $GITHUB_ENV
 
       - name: Setup Go ${{ env.GO_VERSION }}
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@v7
         with:
           go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: |
@@ -59,7 +59,7 @@ jobs:
 
       - name: Install Exiftool (Windows)
         if: matrix.os == 'windows-latest'
-        uses: MinoruSekine/setup-scoop@v4.0.1
+        uses: MinoruSekine/setup-scoop@v5.0.1
         with:
           apps: exiftool
 
