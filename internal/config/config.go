@@ -376,7 +376,7 @@ func (c *Config) setOptions(cmd *cli.Command) error {
 				captureVarIndex := match[:index] + "##" + match[index:]
 
 				c.ReplacementSlice[i] = strings.ReplaceAll(
-					v,
+					c.ReplacementSlice[i],
 					match,
 					captureVarIndex,
 				)
