@@ -29,3 +29,13 @@ updates:
       npm-dependencies:
         patterns:
           - "*"
+
+  # Maintain dependencies for Docs (VitePress)
+  - package-ecosystem: "npm"
+    directory: "/docs"
+    schedule:
+      interval: "weekly"
+    groups:
+      docs-dependencies:
+        patterns:
+          - "*"

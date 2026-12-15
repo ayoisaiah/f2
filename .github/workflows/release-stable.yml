@@ -20,6 +20,7 @@ on:
 permissions:
   contents: write
   id-token: write
+  packages: write
 
 jobs:
   release_stable:
@@ -28,7 +29,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ inputs.tag_name || github.event.client_payload.tag_name }}
           fetch-depth: 0
@@ -37,7 +38,7 @@ jobs:
         shell: bash
         run: grep -v '^#' .env | sed 's/"//g' >> $GITHUB_ENV
 
-      - name: Preflight credential & input check
+      - name: Preflight credential, input & changelog check
         env:
           GH_TOKEN: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
         run: |
@@ -56,40 +57,70 @@ jobs:
             fi
           done
 
-      - name: Set up Go ${{ env.GO_VERSION }}
-        uses: actions/setup-go@v6
+          VERSION="${TAG_NAME#v}"
+          awk -v ver="${VERSION}" '
+            $0 ~ "^## \\[" ver "\\]" { found=1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md | sed '/./,$!d' > "$RUNNER_TEMP/release-notes.md"
+
+          if [ ! -s "$RUNNER_TEMP/release-notes.md" ]; then
+            echo "::error::No changelog entry found for [${VERSION}] in CHANGELOG.md."
+            exit 1
+          fi
+
+          PREV_TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' "${TAG_NAME}^" 2>/dev/null || true)
+          if [ -n "${PREV_TAG}" ]; then
+            printf '\n**Full Changelog**: https://github.com/%s/compare/%s...%s\n' \
+              "${{ github.repository }}" "${PREV_TAG}" "${TAG_NAME}" >> "$RUNNER_TEMP/release-notes.md"
+          fi
+
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
-          go-version: ${{ env.GO_VERSION }}
+          go-version-file: go.mod
           cache-dependency-path: |
             go.sum
             tools.sum
 
       - name: Install Just
-        uses: taiki-e/install-action@just
+        uses: taiki-e/install-action@a86ccf9e67438f66f1f6ec60049da2d5d104dff3 # just
 
       - name: Run Go Vulnerability Check
         run: just vulncheck
 
-      - name: Create stable release
+      - name: Create draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
-            echo "Release ${TAG_NAME} already exists, skipping creation."
+            echo "Release ${TAG_NAME} already exists, updating notes."
+            gh release edit "${TAG_NAME}" --notes-file "$RUNNER_TEMP/release-notes.md"
           else
             gh release create "${TAG_NAME}" \
               --title "${TAG_NAME}" \
-              --notes "${{ env.CHANGELOG }}" \
-              --generate-notes \
+              --notes-file "$RUNNER_TEMP/release-notes.md" \
               --draft
           fi
 
       - name: Run Goreleaser
         run: just release
 
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "${TAG_NAME}" --draft=false
+
   publish_npm:
     name: Publish to NPM
     needs: release_stable
     uses: ./.github/workflows/npm.yml
+    with:
+      ref: ${{ inputs.tag_name || github.event.client_payload.tag_name }}
+
+  publish_docker:
+    name: Publish Docker image
+    needs: release_stable
+    uses: ./.github/workflows/docker.yml
     with:
       ref: ${{ inputs.tag_name || github.event.client_payload.tag_name }}

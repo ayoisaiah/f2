@@ -25,7 +25,7 @@ jobs:
     if: github.ref_type == 'branch'
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
 
@@ -49,17 +49,17 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
 
       - name: Load .env file
         run: grep -v '^#' .env | sed 's/"//g' >> $GITHUB_ENV
 
-      - name: Set up Go ${{ env.GO_VERSION }}
-        uses: actions/setup-go@v6
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
-          go-version: ${{ env.GO_VERSION }}
+          go-version-file: go.mod
           cache-dependency-path: |
             go.sum
             tools.sum
@@ -76,7 +76,7 @@ jobs:
             --prerelease
 
       - name: Install Just
-        uses: taiki-e/install-action@just
+        uses: taiki-e/install-action@a86ccf9e67438f66f1f6ec60049da2d5d104dff3 # just
 
       - name: Build assets with Goreleaser
         run: just release-snapshot

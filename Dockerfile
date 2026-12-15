@@ -1,5 +1,5 @@
 # Build stage
-ARG GO_VERSION=1.27.3
+ARG GO_VERSION=1.27.5
 FROM --platform=$BUILDPLATFORM golang:${GO_VERSION}-alpine AS builder
 ARG TARGETOS
 ARG TARGETARCH
@@ -33,14 +33,18 @@ LABEL org.opencontainers.image.source="https://github.com/${REPO_OWNER}/${REPO_B
 LABEL org.opencontainers.image.description="${REPO_DESCRIPTION}"
 LABEL org.opencontainers.image.licenses="MIT"
 
-# Install runtime dependencies (exiftool)
-RUN apk add --no-cache exiftool
+# Install runtime dependencies (exiftool) and create non-root user
+RUN apk add --no-cache exiftool \
+    && addgroup -S f2 \
+    && adduser -S f2 -G f2
 
 # Set the working directory
 WORKDIR /app
 
 # Copy the binary from the builder
 COPY --from=builder /usr/bin/f2 /usr/bin/f2
+
+USER f2
 
 # Set the entrypoint
 ENTRYPOINT ["f2"]

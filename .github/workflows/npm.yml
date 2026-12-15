@@ -24,7 +24,7 @@ jobs:
 
     steps:
       - name: Check out the code
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
@@ -33,10 +33,21 @@ jobs:
         run: grep -v '^#' .env | sed 's/"//g' >> $GITHUB_ENV
 
       - name: Setup Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           registry-url: https://registry.npmjs.org/
           node-version: ${{ env.NODE_VERSION }}
 
+      - name: Verify package.json version matches tag
+        if: inputs.ref != ''
+        run: |
+          EXPECTED_VERSION="${{ inputs.ref }}"
+          EXPECTED_VERSION="${EXPECTED_VERSION#v}"
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          if [ "${PKG_VERSION}" != "${EXPECTED_VERSION}" ]; then
+            echo "::error::package.json version (${PKG_VERSION}) does not match tag (${EXPECTED_VERSION})."
+            exit 1
+          fi
+
       - name: Publish to NPM
-        run: npm publish
+        run: npm publish --provenance --access public

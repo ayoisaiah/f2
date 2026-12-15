@@ -109,7 +109,7 @@ issues:
   fix: true
 formatters:
   enable:
-    - gofmt
+    - gofumpt
     - goimports
   settings:
     goimports:

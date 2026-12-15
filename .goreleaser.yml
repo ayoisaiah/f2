@@ -43,11 +43,7 @@ checksum:
 snapshot:
   version_template: "{{ .Version }}-nightly-{{.ShortCommit}}"
 changelog:
-  sort: asc
-  filters:
-    exclude:
-      - "^docs:"
-      - "^test:"
+  disable: true
 
 nfpms:
   - id: main_packages

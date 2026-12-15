@@ -35,16 +35,12 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
-      - name: Load .env file
-        shell: bash
-        run: grep -v '^#' .env | sed 's/"//g' >> $GITHUB_ENV
-
-      - name: Setup Go ${{ env.GO_VERSION }}
-        uses: actions/setup-go@v6
+      - name: Setup Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
-          go-version: ${{ env.GO_VERSION }}
+          go-version-file: go.mod
           cache-dependency-path: |
             go.sum
             tools.sum
@@ -59,13 +55,13 @@ jobs:
 
       - name: Install Exiftool (Windows)
         if: matrix.os == 'windows-latest'
-        uses: MinoruSekine/setup-scoop@v4.0.1
+        uses: MinoruSekine/setup-scoop@80f7f261b2e62af5d7450c85317b194046aa91f5 # v4.0.1
         with:
           apps: exiftool
 
       - name: Install Just
         if: matrix.os != 'windows-latest'
-        uses: taiki-e/install-action@just
+        uses: taiki-e/install-action@a86ccf9e67438f66f1f6ec60049da2d5d104dff3 # just
 
       - name: Run tests (non-Windows)
         if: matrix.os != 'windows-latest'
@@ -74,12 +70,40 @@ jobs:
       - name: Run tests (Windows)
         if: matrix.os == 'windows-latest'
         # disable -race for now
-        run: go test ./... -coverprofile=coverage.out -coverpkg=.
+        run: go test ./... -coverprofile=coverage.out -coverpkg=./...
+
+      - name: Upload coverage report
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: coverage-report
+          path: coverage.out
+          retention-days: 7
+
+  vulncheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Setup Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            tools.sum
+
+      - name: Install Just
+        uses: taiki-e/install-action@a86ccf9e67438f66f1f6ec60049da2d5d104dff3 # just
+
+      - name: Run Go Vulnerability Check
+        run: just vulncheck
 
   trigger_stable_release:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: test
+    needs: [test, vulncheck]
     if: github.ref_type == 'tag'
     permissions:
       contents: write
@@ -91,4 +115,3 @@ jobs:
             -H "Authorization: Bearer ${{ secrets.PERSONAL_ACCESS_TOKEN }}" \
             https://api.github.com/repos/ayoisaiah/f2/dispatches \
             -d '{"event_type": "release_stable", "client_payload":{"tag": "${{ github.ref }}", "tag_name": "${{ github.ref_name }}" }}'
-

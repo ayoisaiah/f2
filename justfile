@@ -7,11 +7,11 @@ toolprefix := "go tool -modfile=" + justfile_directory() + "/tools.mod"
 toolsmod := "-modfile=" + justfile_directory() + "/tools.mod"
 # Run all tests
 test filter='.*':
-	@go test ./... -race -coverprofile=coverage.out -coverpkg=. -json -run={{filter}} 2>&1 | {{toolprefix}} gotestfmt -hide 'empty-packages'
+	@go test ./... -race -coverprofile=coverage.out -coverpkg=./... -json -run={{filter}} 2>&1 | {{toolprefix}} gotestfmt -hide 'empty-packages'
 
 [no-cd]
 test-pkg filter='.*':
-  @go test ./... -race -json -coverprofile=coverage.out -coverpkg=. -run={{filter}} 2>&1 | {{toolprefix}} gotestfmt -hide 'empty-packages'
+  @go test ./... -race -json -coverprofile=coverage.out -coverpkg=./... -run={{filter}} 2>&1 | {{toolprefix}} gotestfmt -hide 'empty-packages'
 
 # Release commands
 release-snapshot:
@@ -81,6 +81,7 @@ vulncheck:
 
 pre-commit:
 	@pre-commit run
+	@pre-commit run --hook-stage pre-push
 
 clean:
 	@rm -r bin
