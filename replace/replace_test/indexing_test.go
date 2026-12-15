@@ -159,6 +159,72 @@ func TestIndexing(t *testing.T) {
 			Args: []string{"-f", "(\\d+)", "-r", "{$1%02d}_{%d<2>}"},
 		},
 		{
+			Name: "reset skipped plain indices per directory alongside a capture",
+			Changes: file.Changes{
+				{BaseDir: "a", Source: "1.txt"},
+				{BaseDir: "a", Source: "2.txt"},
+				{BaseDir: "a", Source: "3.txt"},
+				{BaseDir: "b", Source: "4.txt"},
+				{BaseDir: "b", Source: "5.txt"},
+			},
+			Want: []string{"a/1_1.txt", "a/2_3.txt", "a/3_4.txt", "b/4_1.txt", "b/5_3.txt"},
+			Args: []string{"-f", `(\d+)`, "-r", "{$1%d}_{%d<2>}", "--reset-index-per-dir"},
+		},
+		{
+			Name: "keep independent skip ranges for two plain indices alongside a capture",
+			Changes: file.Changes{
+				{Source: "5.txt"},
+				{Source: "6.txt"},
+				{Source: "7.txt"},
+				{Source: "8.txt"},
+			},
+			Want: []string{"5_1_1.txt", "6_4_2.txt", "7_5_6.txt", "8_6_7.txt"},
+			Args: []string{"-f", `(\d+)`, "-r", "{$1%d}_{%d<2-3>}_{%d<3-5>}"},
+		},
+		{
+			Name: "only carry plain index skips when both indices skip numbers",
+			Changes: file.Changes{
+				{Source: "a5.txt"},
+				{Source: "b5.txt"},
+				{Source: "c5.txt"},
+			},
+			Want: []string{"a7_1.txt", "b7_3.txt", "c7_4.txt"},
+			Args: []string{"-f", `(\d+)`, "-r", "{$1%d<5-6>}_{%d<2>}"},
+		},
+		{
+			Name: "carry skips across a non-matching file",
+			Changes: file.Changes{
+				{Source: "1.txt"},
+				{Source: "2.txt"},
+				{Source: "other.txt"},
+				{Source: "4.txt"},
+			},
+			Want: []string{"1_1.txt", "2_3.txt", "other.txt", "4_5.txt"},
+			Args: []string{"-f", `(\d+)`, "-r", "{$1%d}_{%d<2>}"},
+		},
+		{
+			Name: "carry skips across a non-matching file containing another index",
+			Changes: file.Changes{
+				{Source: "1.txt"},
+				{Source: "2.txt"},
+				{Source: "other{%d}.txt"},
+				{Source: "4.txt"},
+			},
+			Want: []string{"1_1.txt", "2_3.txt", "other3.txt", "4_5.txt"},
+			Args: []string{"-f", `(\d+)`, "-r", "{$1%d}_{%d<2>}"},
+		},
+		{
+			Name: "carry skips across a closing brace adjacent to a plain index",
+			Changes: file.Changes{
+				{Source: "1.txt"},
+				{Source: "2.txt"},
+				{Source: "3}.txt"},
+				{Source: "4.txt"},
+			},
+			Want: []string{"1_1.txt", "2_3.txt", "3_4.txt", "4_5.txt"},
+			Args: []string{"-f", `(\d+)`, "-r", "{$1%d}_{%d<2>}"},
+		},
+		{
 			Name: "use integer capture variables with explicit step",
 			Changes: file.Changes{
 				{

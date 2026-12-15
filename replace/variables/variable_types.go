@@ -33,9 +33,9 @@ type numbersToSkip struct {
 type indexVarMatch struct {
 	regex        *regexp.Regexp
 	indexFormat  string
-	numberSystem string // Binary, Octal, Roman, Decimal
+	numberSystem string
+	offsetKey    string
 	skip         []numbersToSkip
-	submatch     []string
 	step         struct {
 		isSet bool
 		value int
@@ -48,7 +48,7 @@ type indexVars struct {
 	mu             *sync.Mutex
 	currentBaseDir string
 	capturVarIndex []int
-	offset         []int
+	offsets        map[string]int
 	matches        []indexVarMatch
 	newDirIndex    int
 }

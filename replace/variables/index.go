@@ -30,7 +30,7 @@ func (iv *indexVars) Replace(
 			iv.newDirIndex = change.Position
 			// numbers skipped in the previous directory shouldn't push
 			// the index forward in this one
-			clear(iv.offset)
+			clear(iv.offsets)
 		}
 	}
 
@@ -45,33 +45,17 @@ func (iv *indexVars) Replace(
 	}
 
 	if len(iv.capturVarIndex) > 0 {
-		// The captureVariable has been replaced with the real value at this point
-		// so retriveing the indexing vars will now provide the correct `startNumber`
-		// value
+		// Capture values are only known after expanding the replacement.
 		numVar, err := getIndexingVars(change.Target)
 		if err != nil {
 			return err
 		}
 
-		// Numbers skipped for earlier files still count, so carry the offsets
-		// of the plain index variables over to the new ones
-		offsets := make(map[string]int)
-
-		for i := range iv.matches {
-			v := iv.matches[i].submatch[0]
-			if _, ok := offsets[v]; !ok && !iv.matches[i].isCaptureVar {
-				offsets[v] = iv.offset[i]
-			}
-		}
-
-		for i := range numVar.matches {
-			if !numVar.matches[i].isCaptureVar {
-				numVar.offset[i] = offsets[numVar.matches[i].submatch[0]]
-			}
-		}
-
 		iv.matches = numVar.matches
-		iv.offset = numVar.offset
+	}
+
+	if iv.offsets == nil {
+		iv.offsets = make(map[string]int)
 	}
 
 	change.Target = replaceIndex(change.Target, changeIndex, iv)
@@ -133,11 +117,12 @@ func replaceIndex(
 			current.step.value = 1
 		}
 
-		startNumber := current.startNumber
-		currentIndex := startNumber + (changeIndex * current.step.value) + indexing.offset[i]
+		currentIndex := current.startNumber
 
 		if current.isCaptureVar {
-			currentIndex = startNumber + current.step.value + indexing.offset[i]
+			currentIndex += current.step.value
+		} else {
+			currentIndex += changeIndex*current.step.value + indexing.offsets[current.offsetKey]
 		}
 
 		if len(current.skip) != 0 {
@@ -155,7 +140,7 @@ func replaceIndex(
 						currentIndex += step
 
 						if !current.isCaptureVar {
-							indexing.offset[i] += step
+							indexing.offsets[current.offsetKey] += step
 						}
 
 						continue outer
@@ -228,9 +213,10 @@ func getIndexingVars(replacementInput string) (indexVars, error) {
 			return indexMatches, err
 		}
 
+		// Adjacent literal braces can change the match between files.
 		match := indexVarMatch{
 			regex:        regex,
-			submatch:     submatch,
+			offsetKey:    strings.Trim(submatch[0], "{}"),
 			startNumber:  1,
 			indexFormat:  submatch[3],
 			numberSystem: submatch[5],
@@ -297,10 +283,6 @@ func getIndexingVars(replacementInput string) (indexVars, error) {
 		}
 
 		indexMatches.matches = append(indexMatches.matches, match)
-	}
-
-	for range indexMatches.matches {
-		indexMatches.offset = append(indexMatches.offset, 0)
 	}
 
 	return indexMatches, nil
