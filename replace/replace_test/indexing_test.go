@@ -130,6 +130,15 @@ func TestIndexing(t *testing.T) {
 			Args: []string{"-f", "(\\d+)", "-r", "{$1%03d}"},
 		},
 		{
+			Name: "skip numbers independently with two capture variables",
+			Changes: file.Changes{
+				{Source: "1-5.txt"},
+				{Source: "1-6.txt"},
+			},
+			Want: []string{"2_5.txt", "2_6.txt"},
+			Args: []string{"-f", `(\d+)-(\d+)`, "-r", "{$1%d<1>}_{$2%d}"},
+		},
+		{
 			Name: "skip numbers next to an integer capture variable",
 			Changes: file.Changes{
 				{
