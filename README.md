@@ -83,6 +83,9 @@ pre-compiled binary for your operating system.
 Bug reports and feature requests are much welcome! Please open an issue before
 creating a pull request.
 
+Run `pre-commit install` to install both Git hooks. If you already installed the
+commit hook, rerun the command to enable tests and vulnerability checks on push.
+
 ## ⚖ Licence
 
 Created by Ayooluwa Isaiah and released under the terms of the
