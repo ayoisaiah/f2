@@ -185,7 +185,7 @@ func TestReport(t *testing.T) {
 			Name:             "report file conflicts",
 			Changes:          filesWithConflicts,
 			ConflictDetected: true,
-			Args:             []string{"-r"},
+			Args:             []string{"--format", "table", "-r"},
 		},
 		{
 			Name:             "report file conflicts with --no-color",
@@ -193,7 +193,7 @@ func TestReport(t *testing.T) {
 			StdoutGoldenFile: "report_file_conflicts_no_color_stdout",
 			StderrGoldenFile: "report_file_conflicts_no_color_stderr",
 			ConflictDetected: true,
-			Args:             []string{"-f", "-r", "--no-color"},
+			Args:             []string{"--format", "table", "-f", "-r", "--no-color"},
 		},
 		{
 			Name:             "report file conflicts with NO_COLOR env",
@@ -201,7 +201,7 @@ func TestReport(t *testing.T) {
 			StderrGoldenFile: "report_file_conflicts_no_color_stderr",
 			Changes:          filesWithConflicts,
 			ConflictDetected: true,
-			Args:             []string{"-r"},
+			Args:             []string{"--format", "table", "-r"},
 			SetEnv: map[string]string{
 				"NO_COLOR": "",
 			},
@@ -209,12 +209,12 @@ func TestReport(t *testing.T) {
 		{
 			Name:    "report file status",
 			Changes: filesNoConflicts,
-			Args:    []string{"-r"},
+			Args:    []string{"--format", "table", "-r"},
 		},
 		{
 			Name:    "report file status with F2_NO_COLOR env",
 			Changes: filesNoConflicts,
-			Args:    []string{"-r"},
+			Args:    []string{"--format", "table", "-r"},
 			SetEnv: map[string]string{
 				"F2_NO_COLOR": "",
 			},
@@ -255,23 +255,36 @@ func TestNoMatches(t *testing.T) {
 }
 
 func TestExitWithErr(t *testing.T) {
-	if os.Getenv("BE_CRASHER") == "1" {
+	switch os.Getenv("BE_CRASHER") {
+	case "reported":
+		report.ExitWithErr(os.Stderr, apperr.ErrConflictReported)
+	case "1":
 		report.ExitWithErr(os.Stderr, errors.New(`rename failed: open C:\tmp\file: access denied`))
 		return
 	}
 
-	cmd := exec.Command(os.Args[0], "-test.run=TestExitWithErr")
+	for _, mode := range []string{"1", "reported"} {
+		cmd := exec.Command(os.Args[0], "-test.run=^TestExitWithErr$")
 
-	cmd.Env = append(os.Environ(), "BE_CRASHER=1")
+		cmd.Env = append(os.Environ(), "BE_CRASHER="+mode)
 
-	output, err := cmd.CombinedOutput()
-	//nolint:errorlint // checking if err matches exit error
-	if e, ok := err.(*exec.ExitError); !ok || e.Success() {
-		t.Fatalf("process ran with err %v, want exit status 1", err)
-	}
+		output, err := cmd.CombinedOutput()
+		//nolint:errorlint // checking if err matches exit error
+		if e, ok := err.(*exec.ExitError); !ok || e.ExitCode() != 1 {
+			t.Fatalf("process ran with err %v, want exit status 1", err)
+		}
 
-	if !strings.Contains(string(output), `C:\tmp\file: access denied`) {
-		t.Fatalf("expected complete nested error, got %q", output)
+		if mode == "reported" {
+			if len(output) != 0 {
+				t.Fatalf("unexpected duplicate error: %q", output)
+			}
+
+			continue
+		}
+
+		if !strings.Contains(string(output), `C:\tmp\file: access denied`) {
+			t.Fatalf("expected complete nested error, got %q", output)
+		}
 	}
 }
 

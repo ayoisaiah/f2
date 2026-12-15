@@ -1,6 +1,2 @@
-*——————————*————————————*————————*
-| ORIGINAL |  RENAMED   | STATUS |
-*——————————*————————————*————————*
-| a.txt    | apple.txt  | ok     |
-| b.txt    | banana.txt | ok     |
-*——————————*————————————*————————*
+a.txt	apple.txt	ok
+b.txt	banana.txt	ok

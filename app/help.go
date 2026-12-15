@@ -350,6 +350,10 @@ Project repository: https://github.com/ayoisaiah/f2
 
 	%s
 
+	%s
+
+	%s
+
 %s
   %s
 
@@ -385,9 +389,11 @@ Project repository: https://github.com/ayoisaiah/f2
 		flagIncludeDirHelp,
 		flagIgnoreCaseHelp,
 		flagIgnoreExtHelp,
+		fmt.Sprintf("%s %s", pterm.Green("--", flagFormat.Name), flagFormat.GetUsage()),
 		flagJSONHelp,
 		flagMaxDepthHelp,
 		flagNoColorHelp,
+		fmt.Sprintf("%s %s", pterm.Green("--", flagNoTruncate.Name), flagNoTruncate.GetUsage()),
 		flagOnlyDirHelp,
 		flagPairHelp,
 		flagPairOrderHelp,

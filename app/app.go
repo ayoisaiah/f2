@@ -138,6 +138,8 @@ func CreateCLIApp(r io.Reader, w io.Writer) *cli.Command {
 			flagIncludeDir,
 			flagIgnoreCase,
 			flagIgnoreExt,
+			flagFormat,
+			flagNoTruncate,
 			flagJSON,
 			flagMaxDepth,
 			flagNoColor,

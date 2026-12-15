@@ -60,6 +60,7 @@ Das Stapel-Umbenennungswerkzeug, das Sie wirklich gerne verwenden werden.
   invalid_sort                = "die angegebene Sortierung '%s' ist ungültig"
   invalid_sort_variable       = "die angegebene Sortiervariable '%s' ist ungültig"
   invalid_target_dir          = "Zielpfad '%s' existiert, ist aber kein Verzeichnis"
+  invalid_format = "nicht unterstütztes Format %q (erwartet wird table)"
   parsing_fix_conflicts_pattern = "das angegebene --fix-conflicts-pattern '%s' ist ungültig"
   rename_failed = "einige Dateien konnten nicht umbenannt werden"
   eval_invalid_args = "ungültige Argumente"
@@ -194,6 +195,14 @@ Das Stapel-Umbenennungswerkzeug, das Sie wirklich gerne verwenden werden.
     usage = """
 
     Ignoriert die Dateierweiterung bei der Suche nach Übereinstimmungen."""
+  [flag.format]
+    usage = """
+<table>
+    Mit --format table die ursprüngliche Tabellenvorschau anzeigen."""
+  [flag.noTruncate]
+    usage = """
+
+    Bei großen Vorschauen im Terminal alle Zeilen anzeigen."""
   [flag.json]
     usage = """
 
@@ -363,3 +372,43 @@ des Umbenennungsprozesses. """
   original = "ORIGINAL"
   renamed = "UMBENANNT"
   status = "STATUS"
+
+[preview]
+  unchanged = "Unverändert (kein Treffer): %d"
+  ignored = "Ignoriert: %d"
+  empty_folders = "Danach leer (%s): %s"
+  remove = "Zu löschen (%s): %s"
+  pair = "%s = eine Zeile pro Paar. Beide Dateien erhalten denselben neuen Namen."
+  next = "Weiter"
+  instructions = "Mit -F die Korrekturen prüfen, dann mit -x anwenden"
+  ready = "Umzubenennen: %s"
+  none = "0 Konflikte"
+  conflicting = "Mit Konflikten: %s"
+  created = "Neu anzulegen: %s"
+  apply = "mit %s anwenden"
+  new_folder = "neuer Ordner"
+  more = "… %d weitere"
+  overwrite = "wird überschrieben"
+  auto_fixed = "automatisch korrigiert von %s"
+  renamed_folder = "umbenannter Ordner"
+  conflicts = "KONFLIKTE"
+  empty = "(leer)"
+  fix = "Lösung"
+  resolve = "Mit -F automatisch beheben oder das Muster ändern"
+  conflict_error = "Konflikt: Manuell lösen oder -F/--fix-conflicts verwenden"
+  overwriting_new_path = "zwei Dateien sollen denselben Namen erhalten"
+  target_exists = "Ziel existiert bereits auf dem Datenträger"
+  empty_filename = "der neue Name ist leer"
+  trailing_periods_present = "der neue Name endet mit einem Punkt"
+  filename_too_long = "der neue Name ist zu lang"
+  source_already_renamed = "eine andere Umbenennung ändert zuerst die Quelle"
+  source_not_found = "Quelldatei nicht gefunden"
+  forbidden_characters_present = "der neue Name enthält unzulässige Zeichen"
+
+  [preview.file]
+    one = "{{.PluralCount}} Datei"
+    other = "{{.PluralCount}} Dateien"
+
+  [preview.folder]
+    one = "{{.PluralCount}} Ordner"
+    other = "{{.PluralCount}} Ordner"

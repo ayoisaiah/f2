@@ -10,6 +10,7 @@ import (
 type Status struct {
 	ID      string
 	Message string
+	Detail  string
 }
 
 func (s Status) MarshalJSON() ([]byte, error) {
@@ -23,8 +24,7 @@ func (s *Status) UnmarshalJSON(data []byte) error {
 		return err
 	}
 
-	s.ID = id
-	s.Message = localize.T("status." + id)
+	*s = newStatus(id)
 
 	return nil
 }
@@ -36,7 +36,9 @@ func (s Status) String() string {
 // Append returns an updated Status with the provided string appended to the
 // original status message.
 func (s Status) Append(str string) Status {
+	s.Detail = str
 	s.Message = fmt.Sprintf("%s -> %s", localize.T("status."+s.ID), str)
+
 	return s
 }
 

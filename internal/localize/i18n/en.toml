@@ -60,6 +60,7 @@ Override the default options according to your preferences. For example,
   invalid_sort                = "the provided sort '%s' is invalid"
   invalid_sort_variable       = "the provided sort variable '%s' is invalid"
   invalid_target_dir          = "target path '%s' exists but is not a directory"
+  invalid_format = "unsupported format %q (expected table)"
   parsing_fix_conflicts_pattern = "the provided --fix-conflicts-pattern '%s' is invalid"
   rename_failed = "some files could not be renamed"
   eval_invalid_args = "invalid arguments"
@@ -195,6 +196,14 @@ Override the default options according to your preferences. For example,
     usage = """
 
     Ignores the file extension when searching for matches."""
+  [flag.format]
+    usage = """
+<table>
+    Use --format table for the original dry-run table."""
+  [flag.noTruncate]
+    usage = """
+
+    Show every row in large terminal previews."""
   [flag.json]
     usage = """
 
@@ -362,3 +371,43 @@ offers several options for fine-grained control over the renaming process. """
   original = "ORIGINAL"
   renamed = "RENAMED"
   status = "STATUS"
+
+[preview]
+  unchanged = "%d unchanged, no match"
+  ignored = "%d ignored"
+  empty_folders = "%s left empty: %s"
+  remove = "%s to remove: %s"
+  pair = "%s = one line per pair: both files get the same new name"
+  next = "Next"
+  instructions = "re-run with -F to preview the fixes, then with -x to apply"
+  ready = "%s to rename"
+  none = "0 conflicts"
+  conflicting = "%s in conflict"
+  created = "%s created"
+  apply = "apply with %s"
+  new_folder = "new folder"
+  more = "… %d more"
+  overwrite = "overwriting"
+  auto_fixed = "auto fixed from %s"
+  renamed_folder = "renamed folder"
+  conflicts = "CONFLICTS"
+  empty = "(empty)"
+  fix = "fix"
+  resolve = "add -F to resolve them automatically, or change the pattern"
+  conflict_error = "conflict: resolve manually or use -F/--fix-conflicts"
+  overwriting_new_path = "two files want the same name"
+  target_exists = "target already exists on disk"
+  empty_filename = "the new name is empty"
+  trailing_periods_present = "the new name ends with a period"
+  filename_too_long = "the new name is too long"
+  source_already_renamed = "another rename changes the source first"
+  source_not_found = "source file was not found"
+  forbidden_characters_present = "the new name contains forbidden characters"
+
+  [preview.file]
+    one = "{{.PluralCount}} file"
+    other = "{{.PluralCount}} files"
+
+  [preview.folder]
+    one = "{{.PluralCount}} folder"
+    other = "{{.PluralCount}} folders"

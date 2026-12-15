@@ -1,0 +1,6 @@
+DSC01.ARW	001.ARW	ok
+DSC01.JPG	001.JPG	ok
+DSC02.ARW	002.ARW	ok
+DSC02.JPG	002.JPG	conflict: two files want the same name
+DSC02 copy.JPG	002.JPG	conflict: two files want the same name
+DSC03.JPG	003.JPG	conflict: target already exists on disk

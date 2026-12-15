@@ -60,6 +60,7 @@ Remplacez les options par défaut selon vos préférences. Par exemple,
   invalid_sort                = "le tri '%s' fourni est invalide"
   invalid_sort_variable       = "la variable de tri '%s' fournie est invalide"
   invalid_target_dir          = "le chemin cible '%s' existe mais n'est pas un répertoire"
+  invalid_format = "format %q non pris en charge (table attendu)"
   parsing_fix_conflicts_pattern = "le --fix-conflicts-pattern '%s' fourni est invalide"
   rename_failed = "Certains fichiers n'ont pas pu être renommés"
   eval_invalid_args = "arguments invalides"
@@ -195,6 +196,14 @@ Remplacez les options par défaut selon vos préférences. Par exemple,
     usage = """
 
     Ignore l'extension de fichier lors de la recherche de correspondances."""
+  [flag.format]
+    usage = """
+<table>
+    Utilisez --format table pour afficher le tableau d’origine en mode simulation."""
+  [flag.noTruncate]
+    usage = """
+
+    Affiche toutes les lignes des longs aperçus dans le terminal."""
   [flag.json]
     usage = """
 
@@ -366,3 +375,45 @@ offre plusieurs options pour un contrôle précis du processus de renommage.
   original = "ORIGINAL"
   renamed = "RENOMMÉ"
   status = "STATUT"
+
+[preview]
+  unchanged = "Sans correspondance, inchangés : %d"
+  ignored = "Éléments ignorés : %d"
+  empty_folders = "Dossiers laissés vides (%s) : %s"
+  remove = "À supprimer (%s) : %s"
+  pair = "%s = une ligne par paire. Les deux fichiers reçoivent le même nouveau nom."
+  next = "Suite"
+  instructions = "Relancez avec -F pour vérifier les corrections, puis avec -x pour les appliquer"
+  ready = "%s à renommer"
+  none = "0 conflit"
+  conflicting = "%s en conflit"
+  created = "À créer : %s"
+  apply = "appliquer avec %s"
+  new_folder = "nouveau dossier"
+  more = "… %d de plus"
+  overwrite = "écrasement"
+  auto_fixed = "correction automatique de %s"
+  renamed_folder = "dossier renommé"
+  conflicts = "CONFLITS"
+  empty = "(vide)"
+  fix = "Solution"
+  resolve = "Ajoutez -F pour les résoudre automatiquement ou modifiez le motif"
+  conflict_error = "conflit : résolvez-le manuellement ou utilisez -F/--fix-conflicts"
+  overwriting_new_path = "deux fichiers auraient le même nom"
+  target_exists = "la cible existe déjà sur le disque"
+  empty_filename = "le nouveau nom est vide"
+  trailing_periods_present = "le nouveau nom se termine par un point"
+  filename_too_long = "le nouveau nom est trop long"
+  source_already_renamed = "un autre renommage modifie d’abord la source"
+  source_not_found = "fichier source introuvable"
+  forbidden_characters_present = "le nouveau nom contient des caractères interdits"
+
+  [preview.file]
+    one = "{{.PluralCount}} fichier"
+    many = "{{.PluralCount}} fichiers"
+    other = "{{.PluralCount}} fichiers"
+
+  [preview.folder]
+    one = "{{.PluralCount}} dossier"
+    many = "{{.PluralCount}} dossiers"
+    other = "{{.PluralCount}} dossiers"

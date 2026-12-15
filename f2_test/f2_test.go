@@ -3,11 +3,16 @@ package f2_test
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"github.com/pterm/pterm"
+	"github.com/stretchr/testify/require"
+
 	"github.com/ayoisaiah/f2/v2"
+	"github.com/ayoisaiah/f2/v2/internal/apperr"
 	"github.com/ayoisaiah/f2/v2/internal/testutil"
 )
 
@@ -328,4 +333,88 @@ func TestCSVDryRunShowsNewNames(t *testing.T) {
 	tc.SnapShot.Stderr = stderr.Bytes()
 
 	testutil.CompareGoldenFile(t, tc)
+}
+
+func TestPreviewOptions(t *testing.T) {
+	t.Chdir(t.TempDir())
+
+	for _, path := range []string{"a", "b"} {
+		require.NoError(t, os.WriteFile(path, nil, 0o600))
+	}
+
+	for _, tc := range []struct {
+		wantErr error
+		name    string
+		output  string
+		flags   []string
+	}{
+		{
+			name:    "pipe",
+			flags:   []string{"-f", "a", "-r", "b", "--no-truncate"},
+			wantErr: apperr.ErrConflictReported,
+			output:  "a\tb\tconflict: target already exists on disk",
+		},
+		{
+			name:    "duplicate",
+			flags:   []string{"-f", "[ab]", "-r", "a", "--allow-overwrites"},
+			wantErr: apperr.ErrConflictReported,
+			output:  "a\ta\tconflict: two files want the same name\nb\ta\tconflict: two files want the same name",
+		},
+		{
+			name:    "table",
+			flags:   []string{"-f", "a", "-r", "b", "--format", "table"},
+			wantErr: apperr.ErrConflict,
+			output:  "ORIGINAL",
+		},
+		{
+			name:    "json",
+			flags:   []string{"-f", "a", "-r", "b", "--json"},
+			wantErr: apperr.ErrConflict,
+			output:  "target_exists",
+		},
+		{
+			name:    "invalid",
+			flags:   []string{"-f", "a", "-r", "b", "--format", "other"},
+			wantErr: nil,
+			output:  "",
+		},
+		{
+			name:    "quiet",
+			flags:   []string{"-f", "a", "-r", "b", "--quiet"},
+			wantErr: apperr.ErrConflict,
+			output:  "",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var out, stderr bytes.Buffer
+
+			app, err := f2.New(&bytes.Buffer{}, &out)
+			require.NoError(t, err)
+
+			app.ErrWriter = &stderr
+
+			t.Cleanup(func() { pterm.EnableOutput() })
+
+			err = app.Run(t.Context(), append([]string{"f2"}, tc.flags...))
+			if tc.name == "invalid" {
+				require.ErrorContains(t, err, `unsupported format "other"`)
+			} else {
+				require.ErrorIs(t, err, tc.wantErr)
+			}
+
+			if tc.output == "" {
+				require.Empty(t, out.String())
+			} else {
+				require.Contains(t, out.String(), tc.output)
+			}
+
+			require.NotContains(t, out.String(), "\x1b")
+
+			if errors.Is(tc.wantErr, apperr.ErrConflictReported) {
+				require.Contains(t, stderr.String(), "in conflict")
+			} else {
+				require.Empty(t, stderr.String())
+			}
+		})
+	}
 }

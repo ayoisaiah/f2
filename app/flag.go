@@ -20,9 +20,11 @@ var supportedDefaultOpts = map[string]struct{}{
 	"--ignore-case": {}, "-i": {},
 	"--ignore-ext": {}, "-e": {},
 	"--include-dir": {}, "-d": {},
-	"--json":     {},
-	"--no-color": {},
-	"--quiet":    {}, "-q": {},
+	"--format":      {},
+	"--no-truncate": {},
+	"--json":        {},
+	"--no-color":    {},
+	"--quiet":       {}, "-q": {},
 	"--recursive": {}, "-R": {},
 	"--sort":                {},
 	"--sortr":               {},
@@ -141,6 +143,16 @@ var (
 		Name:    "ignore-ext",
 		Aliases: []string{"e"},
 		Usage:   localize.T("flag.ignoreExt.usage"),
+	}
+
+	flagFormat = &cli.StringFlag{
+		Name:  "format",
+		Usage: localize.T("flag.format.usage"),
+	}
+
+	flagNoTruncate = &cli.BoolFlag{
+		Name:  "no-truncate",
+		Usage: localize.T("flag.noTruncate.usage"),
 	}
 
 	flagJSON = &cli.BoolFlag{

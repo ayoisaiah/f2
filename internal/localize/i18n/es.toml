@@ -60,6 +60,7 @@ Sobrescriba las opciones predeterminadas según sus preferencias. Por ejemplo,
   invalid_sort                = "el tipo de ordenamiento '%s' proporcionado es inválido"
   invalid_sort_variable       = "la variable de ordenamiento '%s' proporcionada es inválida"
   invalid_target_dir          = "la ruta de destino '%s' existe pero no es un directorio"
+  invalid_format = "formato %q no compatible (se esperaba table)"
   parsing_fix_conflicts_pattern = "el patrón --fix-conflicts-pattern '%s' proporcionado es inválido"
   rename_failed = "algunos archivos no pudieron ser renombrados"
   eval_invalid_args = "argumentos inválidos"
@@ -194,6 +195,14 @@ Sobrescriba las opciones predeterminadas según sus preferencias. Por ejemplo,
     usage = """
 
     Ignora la extensión del archivo al buscar coincidencias."""
+  [flag.format]
+    usage = """
+<table>
+    Use --format table para ver la tabla de vista previa original."""
+  [flag.noTruncate]
+    usage = """
+
+    Muestra todas las filas en las vistas previas grandes del terminal."""
   [flag.json]
     usage = """
 
@@ -366,3 +375,45 @@ de renombrado. """
   original = "ORIGINAL"
   renamed = "RENOMBRADO"
   status = "ESTADO"
+
+[preview]
+  unchanged = "Sin cambios por falta de coincidencias: %d"
+  ignored = "Omitidos: %d"
+  empty_folders = "Quedarán vacías (%s): %s"
+  remove = "Para eliminar (%s): %s"
+  pair = "%s = una línea por par. Ambos archivos reciben el mismo nombre nuevo."
+  next = "Siguiente paso"
+  instructions = "Vuelva a ejecutar con -F para revisar las correcciones y luego con -x para aplicarlas"
+  ready = "Para renombrar: %s"
+  none = "0 conflictos"
+  conflicting = "En conflicto: %s"
+  created = "Para crear: %s"
+  apply = "aplicar con %s"
+  new_folder = "carpeta nueva"
+  more = "… %d más"
+  overwrite = "se sobrescribirá"
+  auto_fixed = "corrección automática de %s"
+  renamed_folder = "carpeta renombrada"
+  conflicts = "CONFLICTOS"
+  empty = "(vacío)"
+  fix = "Solución"
+  resolve = "Añada -F para resolverlos automáticamente o cambie el patrón"
+  conflict_error = "conflicto: resuélvalo manualmente o use -F/--fix-conflicts"
+  overwriting_new_path = "dos archivos tendrían el mismo nombre"
+  target_exists = "el destino ya existe en el disco"
+  empty_filename = "el nombre nuevo está vacío"
+  trailing_periods_present = "el nombre nuevo termina en punto"
+  filename_too_long = "el nombre nuevo es demasiado largo"
+  source_already_renamed = "otra operación cambia antes el nombre de origen"
+  source_not_found = "no se encontró el archivo de origen"
+  forbidden_characters_present = "el nombre nuevo contiene caracteres no permitidos"
+
+  [preview.file]
+    one = "{{.PluralCount}} archivo"
+    many = "{{.PluralCount}} archivos"
+    other = "{{.PluralCount}} archivos"
+
+  [preview.folder]
+    one = "{{.PluralCount}} carpeta"
+    many = "{{.PluralCount}} carpetas"
+    other = "{{.PluralCount}} carpetas"

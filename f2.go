@@ -18,24 +18,15 @@ import (
 	"github.com/ayoisaiah/f2/v2/validate"
 )
 
-var errConflictDetected = &apperr.Error{
-	Message: "conflict: resolve manually or use -F/--fix-conflicts",
-}
-
-// isOutputToPipe detects if F2's output is being piped to another command.
-func isOutputToPipe() bool {
-	fileInfo, _ := os.Stdout.Stat()
-
-	return ((fileInfo.Mode() & os.ModeCharDevice) != os.ModeCharDevice)
-}
-
 // execute initiates a new renaming operation based on the provided CLI context.
 func execute(ctx context.Context, cmd *cli.Command) error {
+	out, ok := cmd.Writer.(*os.File)
+
 	appConfig, err := config.Init(
 		cmd,
 		cmd.Writer,
 		cmd.ErrWriter,
-		isOutputToPipe(),
+		!ok || !config.IsATTY(out.Fd()),
 	)
 	if err != nil {
 		return err
@@ -79,14 +70,17 @@ func execute(ctx context.Context, cmd *cli.Command) error {
 		appConfig.FixConflictsPattern,
 	)
 
-	if hasConflicts {
+	if hasConflicts || !appConfig.Exec {
 		report.Report(appConfig, matches, hasConflicts)
 
-		return errConflictDetected
-	}
+		if hasConflicts {
+			if appConfig.JSON || appConfig.Table || appConfig.Quiet {
+				return apperr.ErrConflict
+			}
 
-	if !appConfig.Exec {
-		report.Report(appConfig, matches, hasConflicts)
+			return apperr.ErrConflictReported
+		}
+
 		return nil
 	}
 

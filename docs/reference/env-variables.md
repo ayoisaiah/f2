@@ -33,12 +33,14 @@ You can configure the command-line options in `F2_DEFAULT_OPTS`:
 --exiftool-opts
 --fix-conflicts
 --fix-conflicts-pattern
+--format
 --hidden
 --ignore-case
 --ignore-ext
 --include-dir
 --json
 --no-color
+--no-truncate
 --quiet
 --recursive
 --sort

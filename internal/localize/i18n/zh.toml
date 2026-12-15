@@ -60,6 +60,7 @@ f2 标志 [选项] [文件和目录路径...]
   invalid_sort                = "提供的排序方式 '%s' 无效"
   invalid_sort_variable       = "提供的排序变量 '%s' 无效"
   invalid_target_dir          = "目标路径 '%s' 存在但不是目录"
+  invalid_format = "不支持格式 %q（应为 table）"
   parsing_fix_conflicts_pattern = "提供的 --fix-conflicts-pattern '%s' 无效"
   rename_failed = "部分文件无法重命名"
   eval_invalid_args = "无效参数"
@@ -192,6 +193,14 @@ f2 标志 [选项] [文件和目录路径...]
     usage = """
 
     搜索匹配项时忽略文件扩展名。"""
+  [flag.format]
+    usage = """
+<table>
+    使用 --format table 以原来的表格形式预览重命名结果。"""
+  [flag.noTruncate]
+    usage = """
+
+    在终端预览大量文件时显示所有行。"""
   [flag.json]
     usage = """
 
@@ -358,3 +367,41 @@ f2 批量重命名文件和目录，将文件与指定模式进行匹配。
   original = "原始文件名"
   renamed = "新文件名"
   status = "状态"
+
+[preview]
+  unchanged = "%d 项未匹配，保持不变"
+  ignored = "已忽略 %d 项"
+  empty_folders = "将留空的文件夹（%s）：%s"
+  remove = "将删除的文件夹（%s）：%s"
+  pair = "%s = 每对文件占一行，两个文件使用相同的新名称"
+  next = "下一步"
+  instructions = "使用 -F 重新运行以预览修正，再使用 -x 应用"
+  ready = "待重命名：%s"
+  none = "0 个冲突"
+  conflicting = "存在冲突：%s"
+  created = "将创建：%s"
+  apply = "使用 %s 应用"
+  new_folder = "新文件夹"
+  more = "… 另有 %d 项"
+  overwrite = "将覆盖"
+  auto_fixed = "由 %s 自动修正"
+  renamed_folder = "重命名的文件夹"
+  conflicts = "冲突"
+  empty = "（空）"
+  fix = "解决方法"
+  resolve = "添加 -F 自动解决冲突，或修改模式"
+  conflict_error = "冲突: 请手动解决或使用 -F/--fix-conflicts"
+  overwriting_new_path = "两个文件的新名称相同"
+  target_exists = "目标已存在于磁盘上"
+  empty_filename = "新名称为空"
+  trailing_periods_present = "新名称以句点结尾"
+  filename_too_long = "新名称过长"
+  source_already_renamed = "另一项重命名操作会先更改源路径"
+  source_not_found = "找不到源文件"
+  forbidden_characters_present = "新名称包含禁用字符"
+
+  [preview.file]
+    other = "{{.PluralCount}} 个文件"
+
+  [preview.folder]
+    other = "{{.PluralCount}} 个文件夹"

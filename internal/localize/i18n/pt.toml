@@ -60,6 +60,7 @@ Substitua as opções padrão de acordo com suas preferências. Por exemplo,
   invalid_sort                = "a ordenação '%s' fornecida é inválida"
   invalid_sort_variable       = "a variável de ordenação '%s' fornecida é inválida"
   invalid_target_dir          = "o caminho de destino '%s' existe, mas não é um diretório"
+  invalid_format = "formato %q não suportado (esperado table)"
   parsing_fix_conflicts_pattern = "o padrão --fix-conflicts-pattern '%s' fornecido é inválido"
   rename_failed = "alguns arquivos não puderam ser renomeados"
   eval_invalid_args = "argumentos inválidos"
@@ -194,6 +195,14 @@ Substitua as opções padrão de acordo com suas preferências. Por exemplo,
     usage = """
 
     Ignora a extensão do arquivo ao procurar correspondências."""
+  [flag.format]
+    usage = """
+<table>
+    Use --format table para exibir a tabela de simulação original."""
+  [flag.noTruncate]
+    usage = """
+
+    Exibe todas as linhas em prévias grandes no terminal."""
   [flag.json]
     usage = """
 
@@ -368,3 +377,45 @@ de renomeação. """
   original = "ORIGINAL"
   renamed = "RENOMEADO"
   status = "ESTADO"
+
+[preview]
+  unchanged = "Sem alterações por falta de correspondência: %d"
+  ignored = "Itens ignorados: %d"
+  empty_folders = "Pastas que ficarão vazias (%s): %s"
+  remove = "Para remover (%s): %s"
+  pair = "%s = uma linha por par. Os dois arquivos recebem o mesmo novo nome."
+  next = "Próximo passo"
+  instructions = "Execute novamente com -F para revisar as correções e depois com -x para aplicá-las"
+  ready = "Para renomear: %s"
+  none = "0 conflitos"
+  conflicting = "Em conflito: %s"
+  created = "Para criar: %s"
+  apply = "aplicar com %s"
+  new_folder = "nova pasta"
+  more = "… mais %d"
+  overwrite = "será sobrescrito"
+  auto_fixed = "correção automática de %s"
+  renamed_folder = "pasta renomeada"
+  conflicts = "CONFLITOS"
+  empty = "(vazio)"
+  fix = "Solução"
+  resolve = "Adicione -F para resolver automaticamente ou altere o padrão"
+  conflict_error = "conflito: resolva manualmente ou use -F/--fix-conflicts"
+  overwriting_new_path = "dois arquivos teriam o mesmo nome"
+  target_exists = "o destino já existe no disco"
+  empty_filename = "o novo nome está vazio"
+  trailing_periods_present = "o novo nome termina com um ponto"
+  filename_too_long = "o novo nome é longo demais"
+  source_already_renamed = "outra operação renomeia a origem primeiro"
+  source_not_found = "arquivo de origem não encontrado"
+  forbidden_characters_present = "o novo nome contém caracteres proibidos"
+
+  [preview.file]
+    one = "{{.PluralCount}} arquivo"
+    many = "{{.PluralCount}} arquivos"
+    other = "{{.PluralCount}} arquivos"
+
+  [preview.folder]
+    one = "{{.PluralCount}} pasta"
+    many = "{{.PluralCount}} pastas"
+    other = "{{.PluralCount}} pastas"

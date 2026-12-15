@@ -56,6 +56,9 @@ type ID3 struct {
 
 // Change represents a single renaming change.
 type Change struct {
+	// Nil until the first correction. An empty path can itself need fixing.
+	OriginalTargetPath *string `json:"-"`
+
 	Error         error                  `json:"error,omitempty"`
 	PrimaryPair   *Change                `json:"-"`
 	ExiftoolData  *exiftool.FileMetadata `json:"-"`
@@ -133,6 +136,10 @@ func (c *Change) LogValue() slog.Value {
 
 // AutoFixTarget sets the new target name.
 func (c *Change) AutoFixTarget(newTarget string) {
+	if c.OriginalTargetPath == nil && c.Target != newTarget {
+		c.OriginalTargetPath = new(c.TargetPath)
+	}
+
 	c.Target = newTarget
 	c.TargetPath = filepath.Join(c.TargetDir, c.Target)
 

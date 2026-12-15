@@ -1,8 +1,8 @@
-// Package report provides details about the renaming operation in table or json
-// format
+// Package report presents planned and completed renames.
 package report
 
 import (
+	"errors"
 	"io"
 	"os"
 	"strings"
@@ -17,6 +17,10 @@ import (
 )
 
 func ExitWithErr(w io.Writer, err error) {
+	if errors.Is(err, apperr.ErrConflictReported) {
+		os.Exit(int(osutil.ExitError))
+	}
+
 	pterm.EnableOutput()
 
 	errPrefix := localize.T("report.error")
@@ -138,9 +142,18 @@ func Report(
 		return
 	}
 
+	if conf.Quiet {
+		return
+	}
+
+	if !conf.Table {
+		preview(conf, fileChanges)
+		return
+	}
+
 	fileChanges.RenderTable(conf.Stdout, conf.NoColor)
 
-	if conflictDetected || conf.JSON {
+	if conflictDetected {
 		return
 	}
 

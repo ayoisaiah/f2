@@ -60,6 +60,7 @@ f2 الرايات [الخيارات] [مسارات الملفات والمجلد
   invalid_sort                = "الفرز المحدد '%s' غير صالح"
   invalid_sort_variable       = "متغير الفرز المحدد '%s' غير صالح"
   invalid_target_dir          = "المسار الهدف '%s' موجود لكنه ليس مجلدًا"
+  invalid_format = "التنسيق %q غير مدعوم (المتوقع table)"
   parsing_fix_conflicts_pattern = "النمط المحدد في --fix-conflicts-pattern '%s' غير صالح"
   rename_failed = "تعذّرت إعادة تسمية بعض الملفات"
   eval_invalid_args = "وسائط غير صالحة"
@@ -194,6 +195,14 @@ f2 الرايات [الخيارات] [مسارات الملفات والمجلد
     usage = """
 
     يتجاهل امتداد الملف عند البحث عن التطابقات."""
+  [flag.format]
+    usage = """
+<table>
+    استخدم --format table لعرض جدول المعاينة الأصلي."""
+  [flag.noTruncate]
+    usage = """
+
+    اعرض جميع الصفوف في المعاينات الكبيرة في الطرفية."""
   [flag.json]
     usage = """
 
@@ -361,3 +370,51 @@ f2 الرايات [الخيارات] [مسارات الملفات والمجلد
   original = "الاسم الأصلي"
   renamed = "الاسم الجديد"
   status = "الحالة"
+
+[preview]
+  unchanged = "بلا تغيير لعدم وجود تطابق: %d"
+  ignored = "تم تجاهل %d"
+  empty_folders = "ستبقى فارغة (%s): %s"
+  remove = "للحذف (%s): %s"
+  pair = "%s = سطر لكل زوج، ويحصل الملفان على الاسم الجديد نفسه"
+  next = "الخطوة التالية"
+  instructions = "أعد التشغيل مع ‎-F لمعاينة التصحيحات ثم مع ‎-x لتطبيقها"
+  ready = "لإعادة التسمية: %s"
+  none = "لا تعارضات"
+  conflicting = "بها تعارضات: %s"
+  created = "للإنشاء: %s"
+  apply = "للتطبيق استخدم ‎%s"
+  new_folder = "مجلد جديد"
+  more = "… %d إضافية"
+  overwrite = "سيتم الاستبدال"
+  auto_fixed = "تصحيح تلقائي من %s"
+  renamed_folder = "مجلد أُعيدت تسميته"
+  conflicts = "التعارضات"
+  empty = "(فارغ)"
+  fix = "الحل"
+  resolve = "أضف ‎-F لحل التعارضات تلقائيًا أو غيّر النمط"
+  conflict_error = "تعارض: عالجه يدويًا أو استخدم ‎-F/--fix-conflicts"
+  overwriting_new_path = "سيحصل ملفان على الاسم نفسه"
+  target_exists = "الوجهة موجودة بالفعل على القرص"
+  empty_filename = "الاسم الجديد فارغ"
+  trailing_periods_present = "ينتهي الاسم الجديد بنقطة"
+  filename_too_long = "الاسم الجديد طويل جدًا"
+  source_already_renamed = "ستغيّر عملية إعادة تسمية أخرى المصدر أولًا"
+  source_not_found = "لم يُعثر على الملف المصدر"
+  forbidden_characters_present = "يحتوي الاسم الجديد على أحرف غير مسموح بها"
+
+  [preview.file]
+    zero = "{{.PluralCount}} ملف"
+    one = "ملف واحد"
+    two = "ملفان"
+    few = "{{.PluralCount}} ملفات"
+    many = "{{.PluralCount}} ملفًا"
+    other = "{{.PluralCount}} ملف"
+
+  [preview.folder]
+    zero = "{{.PluralCount}} مجلد"
+    one = "مجلد واحد"
+    two = "مجلدان"
+    few = "{{.PluralCount}} مجلدات"
+    many = "{{.PluralCount}} مجلدًا"
+    other = "{{.PluralCount}} مجلد"

@@ -3,7 +3,14 @@ package apperr
 import (
 	"errors"
 	"fmt"
+
+	"github.com/ayoisaiah/f2/v2/internal/localize"
 )
+
+var ErrConflict = &Error{Message: localize.T("preview.conflict_error")}
+
+// ErrConflictReported signals that the preview already explained the error.
+var ErrConflictReported = &Error{Message: ErrConflict.Message}
 
 type Error struct {
 	Cause   error

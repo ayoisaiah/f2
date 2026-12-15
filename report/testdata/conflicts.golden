@@ -1,0 +1,16 @@
+DSC01  ARW JPG  → 001
+DSC02  ARW      → 002
+
+CONFLICTS  2
+✕ two files want the same name
+    002.JPG
+      ← DSC02.JPG
+      ← DSC02 copy.JPG
+✕ target already exists on disk
+    003.JPG
+      ← DSC03.JPG
+fix  add -F to resolve them automatically, or change the pattern
+────────────────────────────────────────────────────────────────────────────────────────────────────
+DRY RUN · ✓ 3 files to rename · ✕ 3 files in conflict
+ARW JPG = one line per pair: both files get the same new name
+Next  re-run with -F to preview the fixes, then with -x to apply

@@ -1,0 +1,7 @@
+./trips/london/
+   a.jpg  → 1.jpg
+
+./trips/paris/
+   b.jpg  → 2.jpg
+────────────────────────────────────────────────────────────────────────────────────────────────────
+DRY RUN · ✓ 2 files to rename · 0 conflicts · apply with -x/--exec

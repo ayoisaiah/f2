@@ -60,6 +60,7 @@ f2 ФЛАГИ [ОПЦИИ] [ПУТИ К ФАЙЛАМ И КАТАЛОГАМ...]
   invalid_sort                = "указанный способ сортировки '%s' недействителен"
   invalid_sort_variable       = "указанная переменная сортировки '%s' недействительна"
   invalid_target_dir          = "целевой путь '%s' существует, но не является каталогом"
+  invalid_format = "формат %q не поддерживается (ожидается table)"
   parsing_fix_conflicts_pattern = "указанный шаблон --fix-conflicts-pattern '%s' недействителен"
   rename_failed = "некоторые файлы не удалось переименовать"
   eval_invalid_args = "неверные аргументы"
@@ -195,6 +196,14 @@ f2 ФЛАГИ [ОПЦИИ] [ПУТИ К ФАЙЛАМ И КАТАЛОГАМ...]
     usage = """
 
       Игнорирует расширение файла при поиске совпадений."""
+  [flag.format]
+    usage = """
+<table>
+    Используйте --format table для просмотра исходной таблицы переименований."""
+  [flag.noTruncate]
+    usage = """
+
+    Показывать все строки при предварительном просмотре больших списков в терминале."""
   [flag.json]
     usage = """
 
@@ -365,3 +374,47 @@ f2 выполняет массовое переименование файлов
   original = "ОРИГИНАЛ"
   renamed = "ПЕРЕИМЕНОВАНО"
   status = "СТАТУС"
+
+[preview]
+  unchanged = "Без изменений (нет совпадений): %d"
+  ignored = "Пропущено: %d"
+  empty_folders = "Останутся пустыми (%s): %s"
+  remove = "К удалению (%s): %s"
+  pair = "%s = одна строка на пару. Оба файла получат одинаковое новое имя."
+  next = "Далее"
+  instructions = "Повторите запуск с -F для просмотра исправлений, затем с -x для их применения"
+  ready = "К переименованию: %s"
+  none = "0 конфликтов"
+  conflicting = "С конфликтами: %s"
+  created = "Будет создано: %s"
+  apply = "применить с %s"
+  new_folder = "новая папка"
+  more = "… ещё %d"
+  overwrite = "перезапись"
+  auto_fixed = "автоисправление из %s"
+  renamed_folder = "переименованная папка"
+  conflicts = "КОНФЛИКТЫ"
+  empty = "(пусто)"
+  fix = "Решение"
+  resolve = "Добавьте -F для автоматического разрешения конфликтов или измените шаблон"
+  conflict_error = "конфликт: устраните вручную или используйте -F/--fix-conflicts"
+  overwriting_new_path = "два файла получат одинаковое имя"
+  target_exists = "целевой путь уже существует на диске"
+  empty_filename = "новое имя пустое"
+  trailing_periods_present = "новое имя заканчивается точкой"
+  filename_too_long = "новое имя слишком длинное"
+  source_already_renamed = "другая операция сначала переименует источник"
+  source_not_found = "исходный файл не найден"
+  forbidden_characters_present = "новое имя содержит запрещённые символы"
+
+  [preview.file]
+    one = "{{.PluralCount}} файл"
+    few = "{{.PluralCount}} файла"
+    many = "{{.PluralCount}} файлов"
+    other = "{{.PluralCount}} файла"
+
+  [preview.folder]
+    one = "{{.PluralCount}} папка"
+    few = "{{.PluralCount}} папки"
+    many = "{{.PluralCount}} папок"
+    other = "{{.PluralCount}} папки"

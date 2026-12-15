@@ -1,5 +1,20 @@
 # Command-Line Options
 
+A dry run groups renames by destination folder in a terminal. For runs over
+50 files, F2 shows three rows per folder. Use `--no-truncate` to see every row.
+
+With `-F`, the terminal shows the proposed name before conflict resolution
+in a tag such as `~ auto fixed from photo.jpg`. With `--clean`, it lists source
+folders expected to become empty and be removed. F2 can remove a folder
+only if it is empty at execution.
+
+When you pipe or redirect a preview, stdout contains one tab-separated line
+per planned change with the original path, new path and status (`ok` or
+`conflict: <reason>`). The status tokens stay in English. F2 translates the
+reason and the summary on stderr. Each file in a pair gets
+its own line. Use `--json` for structured output or `--format table` for the
+original table.
+
 ```text
 f2 v2.1.2
 "Ayooluwa Isaiah" <ayo@freshman.tech>
@@ -130,6 +145,9 @@ OPTIONS
   -e, --ignore-ext
     Ignores the file extension when searching for matches.
 
+  --format <table>
+    Use --format table for the original dry-run table.
+
   --json
     Produces JSON output, except for error messages which are sent to the
     standard error.
@@ -139,6 +157,9 @@ OPTIONS
 
   --no-color
     Disables colored output.
+
+  --no-truncate
+    Show every row in large terminal previews.
 
   -D, --only-dir
     Renames only directories, not files (implies -d/--include-dir).

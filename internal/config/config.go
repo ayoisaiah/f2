@@ -101,6 +101,8 @@ type Config struct {
 	IgnoreCase               bool           `json:"ignore_case"`
 	Verbose                  bool           `json:"verbose"`
 	IncludeHidden            bool           `json:"include_hidden"`
+	Table                    bool           `json:"-"`
+	NoTruncate               bool           `json:"-"`
 	Quiet                    bool           `json:"quiet"`
 	NoColor                  bool           `json:"no_color"`
 	AutoFixConflicts         bool           `json:"auto_fix_conflicts"`
@@ -405,6 +407,13 @@ func (c *Config) setDefaultOpts(cmd *cli.Command) error {
 	c.ReplaceLimit = cmd.Int("replace-limit")
 	c.Quiet = cmd.Bool("quiet")
 	c.JSON = cmd.Bool("json")
+
+	c.NoTruncate = cmd.Bool("no-truncate")
+	if format := cmd.String("format"); format != "" && format != "table" {
+		return errInvalidFormat.Fmt(format)
+	}
+
+	c.Table = cmd.String("format") == "table"
 	c.Exec = cmd.Bool("exec")
 	c.FixConflictsPattern = cmd.String("fix-conflicts-pattern")
 	c.ResetIndexPerDir = cmd.Bool("reset-index-per-dir")

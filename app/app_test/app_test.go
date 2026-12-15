@@ -99,6 +99,42 @@ func TestHelp(t *testing.T) {
 	}
 }
 
+func TestLocalizedPreview(t *testing.T) {
+	bin := buildBinary(t, "../../cmd/f2")
+	t.Chdir(t.TempDir())
+
+	for _, name := range []string{"a", "b"} {
+		if err := os.WriteFile(name, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for _, tc := range []struct {
+		lang, files, reason string
+	}{
+		{"en", "2 files", "target already exists on disk"},
+		{"de", "2 Dateien", "Ziel existiert bereits auf dem Datenträger"},
+		{"es", "2 archivos", "el destino ya existe en el disco"},
+		{"fr", "2 fichiers", "la cible existe déjà sur le disque"},
+		{"pt", "2 arquivos", "o destino já existe no disco"},
+		{"ru", "2 файла", "целевой путь уже существует на диске"},
+		{"zh", "2 个文件", "目标已存在于磁盘上"},
+		{"ar", "ملفان", "الوجهة موجودة بالفعل على القرص"},
+	} {
+		t.Run(tc.lang, func(t *testing.T) {
+			t.Setenv("LC_ALL", tc.lang)
+			stdout, stderr, code := run(t, bin, "-f", "[ab]", "-r", "out/$0")
+			assert.Equal(t, 0, code, stderr)
+			assert.Equal(t, 2, strings.Count(stdout, "\tok\n"))
+			assert.Contains(t, stderr, tc.files)
+			stdout, stderr, code = run(t, bin, "-f", "a", "-r", "b")
+			assert.Equal(t, 1, code, stderr)
+			assert.Equal(t, "a\tb\tconflict: "+tc.reason+"\n", stdout)
+			assert.NotContains(t, stderr, "panic")
+		})
+	}
+}
+
 func TestShortHelp_Localized(t *testing.T) {
 	bin := buildBinary(t, "../../cmd/f2")
 
