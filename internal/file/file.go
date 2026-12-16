@@ -2,19 +2,14 @@ package file
 
 import (
 	"encoding/json"
-	"fmt"
 	"io"
 	"log/slog"
 	"path/filepath"
-	"strings"
 	"sync"
 	"time"
 
 	"github.com/barasher/go-exiftool"
-	"github.com/olekukonko/tablewriter"
-	"github.com/pterm/pterm"
 
-	"github.com/ayoisaiah/f2/v2/internal/localize"
 	"github.com/ayoisaiah/f2/v2/internal/status"
 )
 
@@ -223,77 +218,4 @@ func (c Changes) ShouldExtractExiftool() bool {
 	}
 
 	return true
-}
-
-func (c Changes) RenderTable(w io.Writer, noColor bool) {
-	data := make([][]string, len(c))
-
-	for i := range c {
-		change := c[i]
-
-		var changeStatus string
-
-		switch change.Status {
-		case status.OK:
-			changeStatus = pterm.Green(change.Status)
-		case status.Unchanged, status.Overwriting, status.Ignored:
-			changeStatus = pterm.Yellow(change.Status)
-		default:
-			changeStatus = pterm.Red(change.Status)
-		}
-
-		if change.Error != nil {
-			msg := change.Error.Error()
-			if strings.IndexByte(msg, ':') != -1 {
-				msg = strings.TrimSpace(msg[strings.IndexByte(msg, ':'):])
-			}
-
-			changeStatus = pterm.Red(strings.TrimPrefix(msg, ": "))
-		}
-
-		data[i] = append(change.Steps, changeStatus)
-	}
-
-	printTable(data, w, noColor)
-}
-
-func printTable(data [][]string, w io.Writer, noColor bool) {
-	// using tablewriter as pterm table rendering is too slow
-	table := tablewriter.NewWriter(w)
-
-	headers := []string{localize.T("table.original")}
-
-	numSteps := len(data[0])
-
-	for i := 0; i < numSteps-3; i++ {
-		headers = append(headers, fmt.Sprintf("-> %d", i+1))
-	}
-
-	headers = append(
-		headers,
-		localize.T("table.renamed"),
-		localize.T("table.status"),
-	)
-
-	table.SetHeader(headers)
-	table.SetCenterSeparator("*")
-	table.SetColumnSeparator("|")
-	table.SetRowSeparator("—")
-	table.SetAutoWrapText(false)
-
-	if !noColor {
-		headerColors := make([]tablewriter.Colors, 0, len(headers))
-		for range headers {
-			headerColors = append(
-				headerColors,
-				tablewriter.Colors{tablewriter.Bold, tablewriter.FgGreenColor},
-			)
-		}
-
-		table.SetHeaderColor(headerColors...)
-	}
-
-	table.AppendBulk(data)
-
-	table.Render()
 }

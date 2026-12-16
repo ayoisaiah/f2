@@ -60,7 +60,6 @@ Das Stapel-Umbenennungswerkzeug, das Sie wirklich gerne verwenden werden.
   invalid_sort                = "die angegebene Sortierung '%s' ist ungültig"
   invalid_sort_variable       = "die angegebene Sortiervariable '%s' ist ungültig"
   invalid_target_dir          = "Zielpfad '%s' existiert, ist aber kein Verzeichnis"
-  invalid_format = "nicht unterstütztes Format %q (erwartet wird table)"
   parsing_fix_conflicts_pattern = "das angegebene --fix-conflicts-pattern '%s' ist ungültig"
   rename_failed = "einige Dateien konnten nicht umbenannt werden"
   eval_invalid_args = "ungültige Argumente"
@@ -195,10 +194,6 @@ Das Stapel-Umbenennungswerkzeug, das Sie wirklich gerne verwenden werden.
     usage = """
 
     Ignoriert die Dateierweiterung bei der Suche nach Übereinstimmungen."""
-  [flag.format]
-    usage = """
-<table>
-    Mit --format table die ursprüngliche Tabellenvorschau anzeigen."""
   [flag.noTruncate]
     usage = """
 
@@ -350,7 +345,6 @@ des Umbenennungsprozesses. """
   no_matches_csv = "keine Umbenennungskandidaten in CSV-Datei gefunden"
   no_matches_undo = "nichts zum Rückgängigmachen"
   dry_run = "Testlauf"
-  commit_changes = "bestätigen Sie die obigen Änderungen mit dem Flag -x/--exec"
   renamed = "umbenannt"
   default_opt = "Standardoption '--%s' aus der Umgebung angewendet: %s"
 
@@ -367,11 +361,6 @@ des Umbenennungsprozesses. """
   source_already_renamed     = "Quelle bereits umbenannt"
   source_not_found           = "Quelle nicht gefunden"
   ignored                    = "ignoriert"
-
-[table]
-  original = "ORIGINAL"
-  renamed = "UMBENANNT"
-  status = "STATUS"
 
 [preview]
   unchanged = "Unverändert (kein Treffer): %d"

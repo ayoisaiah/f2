@@ -30,6 +30,9 @@ f2 -f 'a' -r 'b' path/to/dir path/to/file.txt
 - F2 runs in dry-run mode by default. You must use `-x/--exec` to apply the
   changes.
 
+Some examples below summarize the original and proposed names in tables. See
+[Command-Line Options](../reference/cli-options.md) for the terminal and piped output formats.
+
 ## Basic Find and Replace
 
 ```bash
@@ -39,14 +42,12 @@ f2 -f '[ ]{1,}' -r '_'
 Output:
 
 ```text
-┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-| ORIGINAL                                          | RENAMED                                           | STATUS |
-| ************************************************************************************************************** |
-| Screenshot from 2022-04-12 14:37:35.png           | Screenshot_from_2022-04-12_14:37:35.png           | ok     |
-| Screenshot from 2022-04-12 15:58:55.png           | Screenshot_from_2022-04-12_15:58:55.png           | ok     |
-| Screenshot from 2022-06-03 11:29:16.png           | Screenshot_from_2022-06-03_11:29:16.png           | ok     |
-| Screenshot from 2022-09-26 21:19:15.png           | Screenshot_from_2022-09-26_21:19:15.png           | ok     |
-└────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+Screenshot from 2022-04-12 14:37:35.png  → Screenshot_from_2022-04-12_14:37:35.png
+Screenshot from 2022-04-12 15:58:55.png  → Screenshot_from_2022-04-12_15:58:55.png
+Screenshot from 2022-06-03 11:29:16.png  → Screenshot_from_2022-06-03_11:29:16.png
+Screenshot from 2022-09-26 21:19:15.png  → Screenshot_from_2022-09-26_21:19:15.png
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+DRY RUN · ✓ 4 files to rename · 0 conflicts · apply with -x/--exec
 ```
 
 Arguments to `-f` are treated as

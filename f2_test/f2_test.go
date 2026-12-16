@@ -361,22 +361,10 @@ func TestPreviewOptions(t *testing.T) {
 			output:  "a\ta\tconflict: two files want the same name\nb\ta\tconflict: two files want the same name",
 		},
 		{
-			name:    "table",
-			flags:   []string{"-f", "a", "-r", "b", "--format", "table"},
-			wantErr: apperr.ErrConflict,
-			output:  "ORIGINAL",
-		},
-		{
 			name:    "json",
 			flags:   []string{"-f", "a", "-r", "b", "--json"},
 			wantErr: apperr.ErrConflict,
 			output:  "target_exists",
-		},
-		{
-			name:    "invalid",
-			flags:   []string{"-f", "a", "-r", "b", "--format", "other"},
-			wantErr: nil,
-			output:  "",
 		},
 		{
 			name:    "quiet",
@@ -396,11 +384,7 @@ func TestPreviewOptions(t *testing.T) {
 			t.Cleanup(func() { pterm.EnableOutput() })
 
 			err = app.Run(t.Context(), append([]string{"f2"}, tc.flags...))
-			if tc.name == "invalid" {
-				require.ErrorContains(t, err, `unsupported format "other"`)
-			} else {
-				require.ErrorIs(t, err, tc.wantErr)
-			}
+			require.ErrorIs(t, err, tc.wantErr)
 
 			if tc.output == "" {
 				require.Empty(t, out.String())

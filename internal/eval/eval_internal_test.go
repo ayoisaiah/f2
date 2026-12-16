@@ -48,6 +48,11 @@ func TestEvaluate(t *testing.T) {
 			wantErr:    false,
 		},
 		{
+			name:       "size exceeds int range",
+			expression: `size("9223372036854775808") > 0`,
+			wantErr:    true,
+		},
+		{
 			name:       "matches function",
 			expression: `matches("hello", "^h")`,
 			want:       true,

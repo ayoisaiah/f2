@@ -60,7 +60,6 @@ Substitua as opções padrão de acordo com suas preferências. Por exemplo,
   invalid_sort                = "a ordenação '%s' fornecida é inválida"
   invalid_sort_variable       = "a variável de ordenação '%s' fornecida é inválida"
   invalid_target_dir          = "o caminho de destino '%s' existe, mas não é um diretório"
-  invalid_format = "formato %q não suportado (esperado table)"
   parsing_fix_conflicts_pattern = "o padrão --fix-conflicts-pattern '%s' fornecido é inválido"
   rename_failed = "alguns arquivos não puderam ser renomeados"
   eval_invalid_args = "argumentos inválidos"
@@ -195,10 +194,6 @@ Substitua as opções padrão de acordo com suas preferências. Por exemplo,
     usage = """
 
     Ignora a extensão do arquivo ao procurar correspondências."""
-  [flag.format]
-    usage = """
-<table>
-    Use --format table para exibir a tabela de simulação original."""
   [flag.noTruncate]
     usage = """
 
@@ -355,7 +350,6 @@ de renomeação. """
   no_matches_csv = "nenhum candidato para renomeação encontrado no arquivo CSV"
   no_matches_undo = "nada para desfazer"
   dry_run = "execução de teste"
-  commit_changes = "confirme as alterações acima com o flag -x/--exec"
   renamed = "renomeado"
   default_opt = "opção padrão '--%s' aplicada do ambiente: %s"
 
@@ -372,11 +366,6 @@ de renomeação. """
   source_already_renamed     = "origem já renomeada"
   source_not_found           = "origem não encontrada"
   ignored                    = "ignorado"
-
-[table]
-  original = "ORIGINAL"
-  renamed = "RENOMEADO"
-  status = "ESTADO"
 
 [preview]
   unchanged = "Sem alterações por falta de correspondência: %d"

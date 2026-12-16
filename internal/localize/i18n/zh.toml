@@ -60,7 +60,6 @@ f2 标志 [选项] [文件和目录路径...]
   invalid_sort                = "提供的排序方式 '%s' 无效"
   invalid_sort_variable       = "提供的排序变量 '%s' 无效"
   invalid_target_dir          = "目标路径 '%s' 存在但不是目录"
-  invalid_format = "不支持格式 %q（应为 table）"
   parsing_fix_conflicts_pattern = "提供的 --fix-conflicts-pattern '%s' 无效"
   rename_failed = "部分文件无法重命名"
   eval_invalid_args = "无效参数"
@@ -193,10 +192,6 @@ f2 标志 [选项] [文件和目录路径...]
     usage = """
 
     搜索匹配项时忽略文件扩展名。"""
-  [flag.format]
-    usage = """
-<table>
-    使用 --format table 以原来的表格形式预览重命名结果。"""
   [flag.noTruncate]
     usage = """
 
@@ -345,7 +340,6 @@ f2 批量重命名文件和目录，将文件与指定模式进行匹配。
   no_matches_csv = "在 CSV 文件中未找到重命名候选项"
   no_matches_undo = "无需撤销"
   dry_run = "模拟运行"
-  commit_changes = "使用 -x/--exec 标志提交以上更改"
   renamed = "已重命名"
   default_opt = "已从环境应用默认选项 '--%s': %s"
 
@@ -362,11 +356,6 @@ f2 批量重命名文件和目录，将文件与指定模式进行匹配。
   source_already_renamed     = "源文件已重命名"
   source_not_found           = "未找到源文件"
   ignored                    = "已忽略"
-
-[table]
-  original = "原始文件名"
-  renamed = "新文件名"
-  status = "状态"
 
 [preview]
   unchanged = "%d 项未匹配，保持不变"

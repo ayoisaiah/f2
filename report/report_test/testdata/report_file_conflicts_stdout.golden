@@ -1,12 +1,10 @@
-*——————————————————————*——————————————————————————————————————————————————————————————————————————*——————————————————————————————*
-| [1;32m      ORIGINAL      [0m | [1;32m                                RENAMED                                 [0m | [1;32m           STATUS           [0m |
-*——————————————————————*——————————————————————————————————————————————————————————————————————————*——————————————————————————————*
-| original.txt         |                                                                          | [31mempty filename[0m               |
-| original.txt         | new_file.                                                                | [31mtrailing periods present[0m     |
-| file1.txt            | existing_file.txt                                                        | [31mtarget exists[0m                |
-| original.txt         | new:file.txt                                                             | [31mforbidden characters present[0m |
-| file2.txt            | new_file.txt                                                             | [31moverwriting new path[0m         |
-| original.txt         | this_is_a_very_long_filename_that_exceeds_the_maximum_allowed_length.txt | [31mfilename too long[0m            |
-| 1.txt                | 2.txt                                                                    | [31msource already renamed[0m       |
-| nonexistent_file.txt | new_name.txt                                                             | [31msource not found[0m             |
-*——————————————————————*——————————————————————————————————————————————————————————————————————————*——————————————————————————————*
+[38;2;189;189;192moriginal.txt[0m        [38;2;120;120;123m  → [0m                                                                                [38;2;255;94;98m✕ empty filename[0m
+[38;2;189;189;192moriginal.txt[0m        [38;2;120;120;123m  → [0m[38;2;255;94;98mnew_file.[0m                                                                      [38;2;255;94;98m✕ trailing period[0m
+[38;2;189;189;192mfile1.txt[0m           [38;2;120;120;123m  → [0m[38;2;255;94;98mexisting_file.txt[0m                                                                [38;2;255;94;98m✕ target exists[0m
+[38;2;189;189;192moriginal.txt[0m        [38;2;120;120;123m  → [0m[38;2;255;94;98mnew:file.txt[0m                                                                [38;2;255;94;98m✕ invalid characters[0m
+[38;2;189;189;192mfile2.txt[0m           [38;2;120;120;123m  → [0m[38;2;255;94;98mnew_file.txt[0m                                                                  [38;2;255;94;98m✕ duplicate target[0m
+[38;2;189;189;192moriginal.txt[0m        [38;2;120;120;123m  → [0m[38;2;255;94;98mthis_is_a_very_long_filename_that_exceeds_the_maximum_allowed_length.txt[0m     [38;2;255;94;98m✕ filename too long[0m
+[38;2;189;189;192m1.txt[0m               [38;2;120;120;123m  → [0m[38;2;255;94;98m2.txt[0m                                                                           [38;2;255;94;98m✕ source renamed[0m
+[38;2;189;189;192mnonexistent_file.txt[0m[38;2;120;120;123m  → [0m[38;2;255;94;98mnew_name.txt[0m                                                                  [38;2;255;94;98m✕ source not found[0m
+[38;2;80;80;83m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[0m
+[1;38;2;38;31;21;48;2;255;229;79m DRY RUN [0m[38;2;147;147;150m · [0m[38;2;72;183;140m✓ 0 files to rename[0m[38;2;147;147;150m · [0m[38;2;255;94;98m✕ 8 files in conflict[0m[38;2;147;147;150m · [0m[38;2;147;147;150mapply automatic fixes with [38;2;255;255;255m-F[0m[0m

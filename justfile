@@ -5,6 +5,8 @@ REPO_OWNER := env_var_or_default("REPO_OWNER", "ayoisaiah")
 REPO_BINARY_NAME := env_var_or_default("REPO_BINARY_NAME", "f2")
 toolprefix := "go tool -modfile=" + justfile_directory() + "/tools.mod"
 toolsmod := "-modfile=" + justfile_directory() + "/tools.mod"
+# GoReleaser needs glob v0, while golangci-lint requires v1.
+goreleaser := "go run github.com/goreleaser/goreleaser/v2@v2.20.6"
 # Run all tests
 test filter='.*':
 	@go test ./... -race -coverprofile=coverage.out -coverpkg=./... -json -run={{filter}} 2>&1 | {{toolprefix}} gotestfmt -hide 'empty-packages'
@@ -15,10 +17,10 @@ test-pkg filter='.*':
 
 # Release commands
 release-snapshot:
-  @{{toolprefix}} goreleaser release --clean --snapshot
+  @{{goreleaser}} release --clean --snapshot
 
 release:
-  @{{toolprefix}} goreleaser release --clean
+  @{{goreleaser}} release --clean
 
 docker:
   @docker build \

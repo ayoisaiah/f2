@@ -180,28 +180,29 @@ func TestPrintResults(t *testing.T) {
 }
 
 func TestReport(t *testing.T) {
+	t.Setenv("LC_ALL", "en_US.UTF-8")
+	t.Setenv("TERM", "xterm")
+	t.Setenv("COLORTERM", "truecolor")
+
 	testCases := []testutil.TestCase{
 		{
-			Name:             "report file conflicts",
-			Changes:          filesWithConflicts,
-			ConflictDetected: true,
-			Args:             []string{"--format", "table", "-r"},
+			Name:    "report file conflicts",
+			Changes: filesWithConflicts,
+			Args:    []string{"-r"},
 		},
 		{
 			Name:             "report file conflicts with --no-color",
 			Changes:          filesWithConflicts,
 			StdoutGoldenFile: "report_file_conflicts_no_color_stdout",
 			StderrGoldenFile: "report_file_conflicts_no_color_stderr",
-			ConflictDetected: true,
-			Args:             []string{"--format", "table", "-f", "-r", "--no-color"},
+			Args:             []string{"-f", "-r", "--no-color"},
 		},
 		{
 			Name:             "report file conflicts with NO_COLOR env",
 			StdoutGoldenFile: "report_file_conflicts_no_color_stdout",
 			StderrGoldenFile: "report_file_conflicts_no_color_stderr",
 			Changes:          filesWithConflicts,
-			ConflictDetected: true,
-			Args:             []string{"--format", "table", "-r"},
+			Args:             []string{"-r"},
 			SetEnv: map[string]string{
 				"NO_COLOR": "",
 			},
@@ -209,21 +210,20 @@ func TestReport(t *testing.T) {
 		{
 			Name:    "report file status",
 			Changes: filesNoConflicts,
-			Args:    []string{"--format", "table", "-r"},
+			Args:    []string{"-r"},
 		},
 		{
 			Name:    "report file status with F2_NO_COLOR env",
 			Changes: filesNoConflicts,
-			Args:    []string{"--format", "table", "-r"},
+			Args:    []string{"-r"},
 			SetEnv: map[string]string{
 				"F2_NO_COLOR": "",
 			},
 		},
 		{
-			Name:             "report file conflicts in JSON",
-			Changes:          filesWithConflicts,
-			ConflictDetected: true,
-			Args:             []string{"-f", "-r", "--json"},
+			Name:    "report file conflicts in JSON",
+			Changes: filesWithConflicts,
+			Args:    []string{"-f", "-r", "--json"},
 		},
 		{
 			Name:    "report file status in JSON",

@@ -135,19 +135,3 @@ scoops:
     homepage: "{{ .Env.REPO_WEBSITE }}"
     description: "{{ .Env.REPO_DESCRIPTION }}"
     license: MIT
-
-brews:
-  - repository:
-      owner: "{{ .Env.REPO_OWNER }}"
-      name: homebrew-tap
-      token: "{{ .Env.GORELEASER_GITHUB_TOKEN }}"
-    commit_author:
-      name: goreleaserbot
-      email: goreleaser@carlosbecker.com
-    homepage: "{{ .Env.REPO_WEBSITE }}"
-    description: "{{ .Env.REPO_DESCRIPTION }}"
-    install: |-
-      bin.install "{{ with .Env.REPO_BINARY_NAME }}{{ . }}{{ else }}{{ .ProjectName }}{{ end }}"
-    dependencies:
-      - name: exiftool
-        type: optional

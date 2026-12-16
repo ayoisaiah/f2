@@ -60,7 +60,6 @@ Remplacez les options par défaut selon vos préférences. Par exemple,
   invalid_sort                = "le tri '%s' fourni est invalide"
   invalid_sort_variable       = "la variable de tri '%s' fournie est invalide"
   invalid_target_dir          = "le chemin cible '%s' existe mais n'est pas un répertoire"
-  invalid_format = "format %q non pris en charge (table attendu)"
   parsing_fix_conflicts_pattern = "le --fix-conflicts-pattern '%s' fourni est invalide"
   rename_failed = "Certains fichiers n'ont pas pu être renommés"
   eval_invalid_args = "arguments invalides"
@@ -196,10 +195,6 @@ Remplacez les options par défaut selon vos préférences. Par exemple,
     usage = """
 
     Ignore l'extension de fichier lors de la recherche de correspondances."""
-  [flag.format]
-    usage = """
-<table>
-    Utilisez --format table pour afficher le tableau d’origine en mode simulation."""
   [flag.noTruncate]
     usage = """
 
@@ -353,7 +348,6 @@ offre plusieurs options pour un contrôle précis du processus de renommage.
   no_matches_csv = "aucun candidat au renommage trouvé dans le fichier CSV"
   no_matches_undo = "rien à annuler"
   dry_run = "simulation"
-  commit_changes = "valider les modifications ci-dessus avec le drapeau -x/--exec"
   renamed = "renommé"
   default_opt = "option par défaut '--%s' appliquée depuis l'environnement : %s"
 
@@ -370,11 +364,6 @@ offre plusieurs options pour un contrôle précis du processus de renommage.
   source_already_renamed     = "source déjà renommée"
   source_not_found           = "source non trouvée"
   ignored                    = "ignoré"
-
-[table]
-  original = "ORIGINAL"
-  renamed = "RENOMMÉ"
-  status = "STATUT"
 
 [preview]
   unchanged = "Sans correspondance, inchangés : %d"

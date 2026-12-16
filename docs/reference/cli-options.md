@@ -14,8 +14,7 @@ When you pipe or redirect a preview, stdout contains one tab-separated line
 per planned change with the original path, new path and status (`ok` or
 `conflict: <reason>`). The status tokens stay in English. F2 translates the
 reason and the summary on stderr. Each file in a pair gets
-its own line. Use `--json` for structured output or `--format table` for the
-original table.
+its own line. Use `--json` for structured output.
 
 ```text
 f2 v2.1.2
@@ -146,9 +145,6 @@ OPTIONS
 
   -e, --ignore-ext
     Ignores the file extension when searching for matches.
-
-  --format <table>
-    Use --format table for the original dry-run table.
 
   --json
     Produces JSON output, except for error messages which are sent to the

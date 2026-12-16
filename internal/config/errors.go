@@ -14,8 +14,6 @@ var (
 		Message: localize.T("error.parsing_fix_conflicts_pattern"),
 	}
 
-	errInvalidFormat = &apperr.Error{Message: localize.T("error.invalid_format")}
-
 	errInvalidSort = &apperr.Error{
 		Message: localize.T("error.invalid_sort"),
 	}

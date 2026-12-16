@@ -1,6 +1,7 @@
 package eval
 
 import (
+	"math"
 	"regexp"
 	"strings"
 	"time"
@@ -82,7 +83,12 @@ var functions = map[string]goval.ExpressionFunction{
 			return nil, err
 		}
 
-		return int(s.Bytes()), nil
+		n := s.Bytes()
+		if n > math.MaxInt {
+			return nil, errInvalidArgs
+		}
+
+		return int(n), nil
 	},
 
 	"matches": func(args ...any) (any, error) {

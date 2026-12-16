@@ -1,8 +1,6 @@
-*—————————————————————————————*—————————————————————————————*—————————————*
-|          ORIGINAL           |           RENAMED           |   STATUS    |
-*—————————————————————————————*—————————————————————————————*—————————————*
-| macos_update_notes_2023.txt | macos_update_notes_2023.txt | unchanged   |
-| file with spaces.txt        | file_with_underscores.txt   | ok          |
-| file1.txt                   | existing_file.txt           | overwriting |
-| nonexistent_file.txt        | file_with_underscores.txt   | ignored     |
-*—————————————————————————————*—————————————————————————————*—————————————*
+file with spaces.txt  → file_with_underscores.txt
+file1.txt             → existing_file.txt                                                                  ! overwriting
+macos_update_notes_2023.txt                                                                                  = unchanged
+1 ignored: nonexistent_file.txt
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+DRY RUN · ✓ 2 files to rename · 0 conflicts · apply with -x/--exec

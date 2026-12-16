@@ -124,7 +124,7 @@ func NoMatches(conf *config.Config) {
 func Report(
 	conf *config.Config,
 	fileChanges file.Changes,
-	conflictDetected bool,
+	_ bool,
 ) {
 	if conf.JSON {
 		err := fileChanges.RenderJSON(conf.Stdout)
@@ -146,25 +146,7 @@ func Report(
 		return
 	}
 
-	if !conf.Table {
-		preview(conf, fileChanges)
-		return
-	}
-
-	fileChanges.RenderTable(conf.Stdout, conf.NoColor)
-
-	if conflictDetected {
-		return
-	}
-
-	pterm.Fprintln(
-		conf.Stderr,
-		pterm.Sprintf(
-			"%s %s",
-			pterm.Green(localize.T("report.dry_run"), ":"),
-			localize.T("report.commit_changes"),
-		),
-	)
+	preview(conf, fileChanges)
 }
 
 // PrintResults prints the results of a renaming operation, including any errors

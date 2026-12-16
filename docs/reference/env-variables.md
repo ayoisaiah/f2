@@ -33,7 +33,6 @@ You can configure the command-line options in `F2_DEFAULT_OPTS`:
 --exiftool-opts
 --fix-conflicts
 --fix-conflicts-pattern
---format
 --hidden
 --ignore-case
 --ignore-ext
@@ -50,23 +49,16 @@ You can configure the command-line options in `F2_DEFAULT_OPTS`:
 --verbose
 ```
 
-You can execute your F2 commands with the `--verbose` option to see which
-options are being applied from the environment.
+For example, setting `--hidden` includes `.hidden` in the preview.
 
 ```bash
-F2_DEFAULT_OPTS="-V -H" f2 -f 'hid'
+F2_DEFAULT_OPTS="--hidden" f2 -f 'hid'
 ```
 
-Outputs:
-
 ```text
-default option '--hidden' applied from the environment: true
-default option '--verbose' applied from the environment: true
-*——————————*—————————*————————*
-| ORIGINAL | RENAMED | STATUS |
-*——————————*—————————*————————*
-| .hidden  | .den    | ok     |
-*——————————*—————————*————————*
+.hidden  → .den
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+DRY RUN · ✓ 1 file to rename · 0 conflicts · apply with -x/--exec
 ```
 
 ## 2. F2_NO_COLOR and NO_COLOR

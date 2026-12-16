@@ -74,7 +74,7 @@ func execute(ctx context.Context, cmd *cli.Command) error {
 		report.Report(appConfig, matches, hasConflicts)
 
 		if hasConflicts {
-			if appConfig.JSON || appConfig.Table || appConfig.Quiet {
+			if appConfig.JSON || appConfig.Quiet {
 				return apperr.ErrConflict
 			}
 

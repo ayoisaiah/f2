@@ -60,7 +60,6 @@ Sobrescriba las opciones predeterminadas según sus preferencias. Por ejemplo,
   invalid_sort                = "el tipo de ordenamiento '%s' proporcionado es inválido"
   invalid_sort_variable       = "la variable de ordenamiento '%s' proporcionada es inválida"
   invalid_target_dir          = "la ruta de destino '%s' existe pero no es un directorio"
-  invalid_format = "formato %q no compatible (se esperaba table)"
   parsing_fix_conflicts_pattern = "el patrón --fix-conflicts-pattern '%s' proporcionado es inválido"
   rename_failed = "algunos archivos no pudieron ser renombrados"
   eval_invalid_args = "argumentos inválidos"
@@ -195,10 +194,6 @@ Sobrescriba las opciones predeterminadas según sus preferencias. Por ejemplo,
     usage = """
 
     Ignora la extensión del archivo al buscar coincidencias."""
-  [flag.format]
-    usage = """
-<table>
-    Use --format table para ver la tabla de vista previa original."""
   [flag.noTruncate]
     usage = """
 
@@ -353,7 +348,6 @@ de renombrado. """
   no_matches_csv = "no se encontraron candidatos para renombrar en el archivo CSV"
   no_matches_undo = "nada que deshacer"
   dry_run = "ejecución de prueba"
-  commit_changes = "confirme los cambios anteriores con el indicador -x/--exec"
   renamed = "renombrados"
   default_opt = "opción predeterminada '--%s' aplicada desde el entorno: %s"
 
@@ -370,11 +364,6 @@ de renombrado. """
   source_already_renamed     = "origen ya renombrado"
   source_not_found           = "origen no encontrado"
   ignored                    = "ignorado"
-
-[table]
-  original = "ORIGINAL"
-  renamed = "RENOMBRADO"
-  status = "ESTADO"
 
 [preview]
   unchanged = "Sin cambios por falta de coincidencias: %d"

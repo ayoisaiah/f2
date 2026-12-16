@@ -1,8 +1,6 @@
-*—————————————————————————————*—————————————————————————————*—————————————*
-| [1;32m         ORIGINAL          [0m | [1;32m          RENAMED          [0m | [1;32m  STATUS   [0m |
-*—————————————————————————————*—————————————————————————————*—————————————*
-| macos_update_notes_2023.txt | macos_update_notes_2023.txt | [33munchanged[0m   |
-| file with spaces.txt        | file_with_underscores.txt   | [32mok[0m          |
-| file1.txt                   | existing_file.txt           | [33moverwriting[0m |
-| nonexistent_file.txt        | file_with_underscores.txt   | [33mignored[0m     |
-*—————————————————————————————*—————————————————————————————*—————————————*
+[38;2;189;189;192mfile with spaces.txt[0m[38;2;120;120;123m  → [0m[38;2;255;255;255mfile_with_underscores.txt[0m
+[38;2;189;189;192mfile1.txt[0m           [38;2;120;120;123m  → [0m[38;2;255;255;255mexisting_file.txt[0m                                                                  [38;2;255;229;79m! overwriting[0m
+[38;2;147;147;150mmacos_update_notes_2023.txt[0m                                                                                  [38;2;147;147;150m= unchanged[0m
+[38;2;147;147;150m1 ignored: nonexistent_file.txt[0m
+[38;2;80;80;83m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[0m
+[1;38;2;38;31;21;48;2;255;229;79m DRY RUN [0m[38;2;147;147;150m · [0m[38;2;72;183;140m✓ 2 files to rename[0m[38;2;147;147;150m · [0m[38;2;147;147;150m0 conflicts[0m[38;2;147;147;150m · [0m[38;2;147;147;150mapply with [38;2;255;255;255m-x/--exec[0m[0m

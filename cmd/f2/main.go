@@ -16,7 +16,7 @@ func init() {
 	_, exists := os.LookupEnv(config.EnvDebug)
 	if exists {
 		slog.SetDefault(
-			slog.New(tint.NewHandler(os.Stderr, &tint.Options{
+			slog.New(tint.NewTextHandler(os.Stderr, &tint.Options{
 				Level: slog.LevelDebug,
 				ReplaceAttr: func(_ []string, a slog.Attr) slog.Attr {
 					if a.Key == slog.TimeKey || a.Key == slog.LevelKey {
