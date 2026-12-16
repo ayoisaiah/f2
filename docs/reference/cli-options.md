@@ -1,7 +1,9 @@
 # Command-Line Options
 
 A dry run groups renames by destination folder in a terminal. For runs over
-50 files, F2 shows three rows per folder. Use `--no-truncate` to see every row.
+50 files, F2 shows up to three ready rows per folder. Every conflicting file appears
+below the ready rows with a short status tag such as `✕ duplicate target`.
+Use `--no-truncate` to see every row.
 
 With `-F`, the terminal shows the proposed name before conflict resolution
 in a tag such as `~ auto fixed from photo.jpg`. With `--clean`, it lists source

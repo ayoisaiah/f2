@@ -1,24 +1,24 @@
 ./2024/
-├─ 01/                                                                                  + new folder
+├─ 01/                                                                                                      + new folder
 │    trip0/IMG000.jpg  → 000.jpg
 │    trip0/IMG001.jpg  → 001.jpg
 │    trip0/IMG002.jpg  → 002.jpg
 │    … 75 more
-├─ 02/                                                                                  + new folder
+├─ 02/                                                                                                      + new folder
 │    trip1/IMG078.jpg  → 078.jpg
 │    trip1/IMG079.jpg  → 079.jpg
 │    trip1/IMG080.jpg  → 080.jpg
 │    … 75 more
-├─ 03/                                                                                  + new folder
+├─ 03/                                                                                                      + new folder
 │    trip2/IMG156.jpg  → 156.jpg
 │    trip2/IMG157.jpg  → 157.jpg
 │    trip2/IMG158.jpg  → 158.jpg
 │    … 75 more
-└─ 04/                                                                                  + new folder
+└─ 04/                                                                                                      + new folder
      trip3/IMG234.jpg  → 234.jpg
      trip3/IMG235.jpg  → 235.jpg
      trip3/IMG236.jpg  → 236.jpg
      … 75 more
-────────────────────────────────────────────────────────────────────────────────────────────────────
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 DRY RUN · ✓ 312 files to rename · 0 conflicts · 5 folders created · apply with -x/--exec
 ! 4 folders left empty: trip0/ · trip1/ · trip2/ · trip3/

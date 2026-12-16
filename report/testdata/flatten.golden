@@ -1,6 +1,6 @@
-./all/                                                                                  + new folder
+./all/                                                                                                      + new folder
    a/one.jpg  → one.jpg
    b/two.jpg  → two.jpg
-────────────────────────────────────────────────────────────────────────────────────────────────────
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 DRY RUN · ✓ 2 files to rename · 0 conflicts · 1 folder created · apply with -x/--exec
 ! 2 folders left empty: a/ · b/

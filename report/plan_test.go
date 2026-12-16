@@ -196,7 +196,9 @@ func TestBrokenDestinationSymlink(t *testing.T) {
 func TestForbiddenCharacters(t *testing.T) {
 	ch := rename("a", "b?")
 	ch.Status = status.ForbiddenCharacters.Append("?")
-	require.Equal(t, "the new name contains forbidden characters: ?", reasonFor(ch, false))
+	tag, reason := conflictFor(ch, false)
+	require.Equal(t, "invalid characters: ?", tag)
+	require.Equal(t, "the new name contains forbidden characters: ?", reason)
 }
 
 func TestEscapedWidths(t *testing.T) {
@@ -263,7 +265,8 @@ func TestDirectoryPreview(t *testing.T) {
 	require.Contains(t, out.String(), "old.photos/  → photos/")
 	require.Contains(t, out.String(), "~ renamed folder")
 	require.Contains(t, out.String(), "! overwriting")
-	require.Contains(t, out.String(), "backup/\n      ← archive/")
+	require.Contains(t, out.String(), "archive/     → backup/")
+	require.Contains(t, out.String(), "✕ target exists\n")
 	require.Contains(t, out.String(), "1 file, 1 folder to rename · ✕ 1 folder in conflict")
 
 	out.Reset()
@@ -357,4 +360,66 @@ func TestCleanupPreview(t *testing.T) {
 		0,
 	)
 	require.Empty(t, p.remove)
+}
+
+func TestFolderConflicts(t *testing.T) {
+	longName := strings.Repeat("x", 256) + ".jpg"
+	changes := file.Changes{
+		rename("src/a", "out/a"),
+		rename("src/b", "out/b"),
+		rename("src/c", "out/c"),
+		rename("src/d", "out/d"),
+		{SourcePath: "src/e", TargetPath: "out/b", Status: status.OverwritingNewPath},
+		{SourcePath: "src/f", TargetPath: "out/c", Status: status.OverwritingNewPath},
+		{
+			SourcePath: "src/g",
+			TargetPath: "blocked/" + longName,
+			Status:     status.FilenameLengthExceeded,
+		},
+		{SourcePath: "src/h", Status: status.EmptyFilename},
+	}
+	p := buildPlan(changes, foldersOnDisk{"src": 8, ".": -1}, false, false, 1)
+	require.Equal(t, 1, p.created)
+	require.Equal(t, 6, p.conflicts)
+
+	var out bytes.Buffer
+	terminal{Writer: &out, width: 60}.list(p)
+	text := out.String()
+	require.Contains(t, text, "./out/")
+	require.Contains(t, text, "… 1 more")
+	require.Equal(t, 4, strings.Count(text, "✕ duplicate target"))
+	require.NotContains(t, text, "two files want the same name")
+	require.Contains(t, text, "./blocked/\n")
+
+	chunk := strings.Repeat("x", 27)
+	pad := strings.Repeat(" ", 12)
+	require.Contains(t, text, "→ "+chunk+"  ✕ filename too long\n"+pad+chunk)
+	require.Equal(t, 256, strings.Count(text, "x"))
+	require.Contains(t, text, pad+strings.Repeat("x", 13)+".jpg\n")
+	require.Contains(t, text, "./src/\n")
+	require.Regexp(t, `(?m)^ +h +→ +✕ empty filename$`, text)
+	require.Equal(t, p.conflicts, strings.Count(text, "✕"))
+
+	for line := range strings.Lines(text) {
+		if strings.Contains(line, "✕ ") {
+			require.Equal(t, 60, runewidth.StringWidth(strings.TrimSuffix(line, "\n")))
+		}
+	}
+}
+
+func TestWrapName(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		want  []string
+		width int
+	}{
+		{"trip-photo_01 new.jpg", []string{"trip-", "photo_", "01 ", "new.jpg"}, 7},
+		{"東京写真.jpg", []string{"東京", "写真", ".jpg"}, 4},
+		{"cafe\u0301.jpg", []string{"cafe\u0301", ".jpg"}, 4},
+		{"東京", []string{"東", "京"}, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, wrapName(tc.name, tc.width))
+		})
+	}
 }

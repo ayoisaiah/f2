@@ -22,23 +22,24 @@ import (
 )
 
 const (
-	defaultWidth = 100
-	tagGap       = 2
-	largeRun     = 50
-	rowLimit     = 3
-	name         = "ffffff"
-	body         = "bdbdc0"
-	context      = "939396"
-	arrow        = "78787b"
-	tree         = "505053"
-	folderColor  = "folder"
-	green        = "48b78c"
-	warning      = "ffe54f"
-	banner       = "261f15"
-	purple       = "a78bfa"
-	blue         = "79b8ff"
-	cyan         = "55c9d8"
-	red          = "ff5e62"
+	defaultWidth  = 120
+	wideCharWidth = 2
+	tagGap        = 2
+	largeRun      = 50
+	rowLimit      = 3
+	name          = "ffffff"
+	body          = "bdbdc0"
+	context       = "939396"
+	arrow         = "78787b"
+	tree          = "505053"
+	folderColor   = "folder"
+	green         = "48b78c"
+	warning       = "ffe54f"
+	banner        = "261f15"
+	purple        = "a78bfa"
+	blue          = "79b8ff"
+	cyan          = "55c9d8"
+	red           = "ff5e62"
 )
 
 type terminal struct {
@@ -190,10 +191,6 @@ func (t terminal) render(p *previewPlan) {
 	t.notes(p.unchanged, localize.T("preview.unchanged"), "= "+localize.T("status.unchanged"))
 	t.notes(p.ignored, localize.T("preview.ignored"), "")
 
-	if p.conflicts > 0 {
-		t.problems(p)
-	}
-
 	fmt.Fprintln(
 		t,
 		t.paint(tree, strings.Repeat("─", min(defaultWidth, t.width))),
@@ -221,17 +218,6 @@ func (t terminal) render(p *previewPlan) {
 	if p.pairExample != "" {
 		line := fmt.Sprintf(localize.T("preview.pair"), safe(p.pairExample))
 		fmt.Fprintln(t, t.paint(context, line))
-	}
-
-	if p.conflicts > 0 {
-		fmt.Fprintln(
-			t,
-			t.paint(name, localize.T("preview.next")),
-			t.paint(
-				context,
-				" "+localize.T("preview.instructions"),
-			),
-		)
 	}
 }
 
@@ -299,11 +285,13 @@ func (p *previewPlan) summary(t terminal, interactive bool) string {
 		)
 	}
 
-	if interactive && p.conflicts == 0 {
-		line += sep + fmt.Sprintf(
-			t.paint(context, localize.T("preview.apply")),
-			t.paint(name, "-x/--exec"),
-		)
+	if interactive {
+		hint, flag := "preview.apply", "-x/--exec"
+		if p.conflicts > 0 {
+			hint, flag = "preview.instructions", "-F"
+		}
+
+		line += sep + fmt.Sprintf(t.paint(context, localize.T(hint)), t.paint(name, flag))
 	}
 
 	return t.paint(banner, strings.ToUpper(localize.T("report.dry_run"))) + sep + line
@@ -380,6 +368,10 @@ func (t terminal) list(p *previewPlan) {
 				),
 			)
 		}
+
+		for _, r := range g.conflicts {
+			t.printRow(p, indent, r)
+		}
 	}
 }
 
@@ -402,11 +394,17 @@ func (t terminal) printRow(p *previewPlan, indent string, r *row) {
 		width += 2 + p.extWidth
 	}
 
+	target, colorRole := safe(r.name), name
 	available := t.width - width - p.nameWidth
 
 	var label, role string
 
 	switch {
+	case r.conflict != "":
+		available = min(defaultWidth, t.width) - width
+		label, role = "✕ "+safe(r.conflict), red
+		half := (available - tagGap - runewidth.StringWidth(label)) / 2
+		available -= min(half, runewidth.StringWidth(target))
 	case r.overwrite:
 		label, role = "! "+localize.T("preview.overwrite"), warning
 	case r.originalTarget != "":
@@ -440,13 +438,62 @@ func (t terminal) printRow(p *previewPlan, indent string, r *row) {
 	)
 	left := t.paint(tree, indent) + t.paint(context, src) + t.paint(body, old)
 
-	right := t.paint(name, safe(r.name))
+	prefix := left + padding + extensions + t.paint(arrow, separator)
+
+	var continuation []string
+
+	column := width + sourceWidth
+	if r.conflict != "" {
+		room := min(t.width, defaultWidth) - column - tagGap - runewidth.StringWidth(label)
+
+		colorRole = red
+
+		if r.showFullName && runewidth.StringWidth(target) > room {
+			if room < wideCharWidth {
+				// Leave space for a wide character when the tag fills the first line.
+				continuation = wrapName(target, t.width-column)
+				target = ""
+			} else {
+				lines := wrapName(target, room)
+				target, continuation = lines[0], lines[1:]
+			}
+		} else {
+			target = shorten(target, room)
+		}
+	}
+
+	right := t.paint(colorRole, target)
 	if label != "" {
-		used := width + sourceWidth + runewidth.StringWidth(safe(r.name))
+		used := column + runewidth.StringWidth(target)
 		right += t.tag(used, role, label)
 	}
 
-	fmt.Fprintln(t, left+padding+extensions+t.paint(arrow, separator)+right)
+	fmt.Fprintln(t, prefix+right)
+
+	if len(continuation) > 0 {
+		pad := strings.Repeat(" ", column-runewidth.StringWidth(indent))
+		for _, line := range continuation {
+			fmt.Fprintln(t, t.paint(tree, indent)+pad+t.paint(red, line))
+		}
+	}
+}
+
+func wrapName(s string, width int) []string {
+	var lines []string
+
+	for s != "" {
+		line := runewidth.Truncate(s, max(wideCharWidth, width), "")
+		if len(line) < len(s) {
+			if i := strings.LastIndexAny(line, "-_ "); i >= 0 {
+				line = line[:i+1]
+			}
+		}
+
+		lines = append(lines, line)
+		s = s[len(line):]
+	}
+
+	return lines
 }
 
 func shorten(s string, width int) string {
@@ -469,37 +516,5 @@ func shorten(s string, width int) string {
 		s,
 		n-(width-left-1),
 		"…",
-	)
-}
-
-func (t terminal) problems(p *previewPlan) {
-	if p.ready+len(p.unchanged)+len(p.ignored) > 0 {
-		fmt.Fprintln(t)
-	}
-
-	fmt.Fprintln(
-		t,
-		t.paint(red, fmt.Sprintf("%s  %d", localize.T("preview.conflicts"), len(p.problems))),
-	)
-
-	for _, g := range p.problems {
-		fmt.Fprintln(t, t.paint(red, "✕ "+safe(g.reason)))
-		fmt.Fprintln(t, "    "+t.paint(name, safe(cmp.Or(g.target, localize.T("preview.empty")))))
-
-		for _, src := range g.sources {
-			const prefix = "      ← "
-
-			path := shorten(safe(src), t.width-runewidth.StringWidth(prefix))
-			fmt.Fprintln(t, t.paint(arrow, prefix)+t.paint(body, path))
-		}
-	}
-
-	fmt.Fprintln(
-		t,
-		t.paint(purple, localize.T("preview.fix")),
-		t.paint(
-			context,
-			" "+localize.T("preview.resolve"),
-		),
 	)
 }

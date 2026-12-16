@@ -18,7 +18,6 @@ import (
 type previewPlan struct {
 	root, pairExample                 string
 	folders                           []*folder
-	problems                          []*problem
 	files                             []plannedFile
 	unchanged, ignored, empty, remove []string
 	ready, conflicts                  int
@@ -29,10 +28,11 @@ type previewPlan struct {
 }
 
 type folder struct {
-	path   string
-	rows   []*row
-	more   int
-	newDir bool
+	conflicts []*row
+	path      string
+	rows      []*row
+	more      int
+	newDir    bool
 }
 
 type row struct {
@@ -41,13 +41,10 @@ type row struct {
 	old            string
 	source         string
 	extensions     string
+	conflict       string
+	showFullName   bool
 	overwrite      bool
 	isDir          bool
-}
-
-type problem struct {
-	target, reason string
-	sources        []string
 }
 
 type plannedFile struct {
@@ -98,32 +95,46 @@ func inspectFolders(changes file.Changes) foldersOnDisk {
 	return dirs
 }
 
-func reasonFor(ch *file.Change, duplicate bool) string {
+func conflictFor(ch *file.Change, duplicate bool) (tag, reason string) {
 	if ch.Error != nil {
-		return ch.Error.Error()
+		return ch.Error.Error(), ch.Error.Error()
 	}
 
 	id := ch.Status.ID
 	switch id {
 	case status.OK.ID, status.Overwriting.ID, status.Unchanged.ID, "":
 		if !duplicate {
-			return ""
+			return "", ""
 		}
 
 		id = status.OverwritingNewPath.ID
-	case status.OverwritingNewPath.ID, status.PathExists.ID, status.EmptyFilename.ID,
-		status.TrailingPeriod.ID, status.FilenameLengthExceeded.ID, status.SourceAlreadyRenamed.ID,
-		status.SourceNotFound.ID, status.ForbiddenCharacters.ID:
+
+		fallthrough
+	case status.OverwritingNewPath.ID:
+		tag = localize.T("preview.duplicate")
+	case status.TrailingPeriod.ID:
+		tag = localize.T("preview.trailing_period")
+	case status.ForbiddenCharacters.ID:
+		tag = localize.T("preview.invalid_chars")
+	case status.SourceAlreadyRenamed.ID:
+		tag = localize.T("preview.source_renamed")
+	case status.PathExists.ID,
+		status.EmptyFilename.ID,
+		status.FilenameLengthExceeded.ID,
+		status.SourceNotFound.ID:
+		tag = ch.Status.Message
 	default:
-		return ch.Status.Message
+		return ch.Status.Message, ch.Status.Message
 	}
 
-	reason := localize.T("preview." + id)
+	reason = localize.T("preview." + id)
+
 	if ch.Status.Detail != "" {
+		tag += ": " + ch.Status.Detail
 		reason += ": " + ch.Status.Detail
 	}
 
-	return reason
+	return tag, reason
 }
 
 type pairKey struct{ old, target, state, original string }
@@ -140,7 +151,6 @@ func buildPlan(changes file.Changes, disk foldersOnDisk, pair, clean bool, limit
 	}
 
 	groups := map[string]*folder{}
-	problems := map[[2]string]*problem{}
 	rows := map[pairKey]*row{}
 	outgoing := map[string]int{}
 	renamedDirs := map[string]bool{}
@@ -165,20 +175,23 @@ func buildPlan(changes file.Changes, disk foldersOnDisk, pair, clean bool, limit
 		}
 
 		src, dst := filepath.Dir(old), filepath.Dir(target)
+		if target == "" {
+			dst = src
+		}
+
 		p.moving = p.moving || src != dst
-		reason := reasonFor(ch, duplicates[target])
-
+		tag, reason := conflictFor(ch, duplicates[target])
 		p.files = append(p.files, plannedFile{old, target, reason})
+
+		g := groups[dst]
+		if g == nil {
+			g = &folder{path: dst}
+			groups[dst] = g
+			p.folders = append(p.folders, g)
+		}
+
 		if reason != "" {
-			if ch.IsDir {
-				p.conflictDirs++
-
-				if target != "" {
-					target = slash(target)
-				}
-			}
-
-			p.addProblem(problems, displayOld, target, reason)
+			p.addConflict(g, ch, tag)
 
 			continue
 		}
@@ -195,14 +208,6 @@ func buildPlan(changes file.Changes, disk foldersOnDisk, pair, clean bool, limit
 			}
 
 			outgoing[src]++
-		}
-
-		g := groups[dst]
-		if g == nil {
-			_, exists := disk[dst]
-			g = &folder{path: dst, newDir: !exists}
-			groups[dst] = g
-			p.folders = append(p.folders, g)
 		}
 
 		p.addRow(g, rows, ch, pair)
@@ -224,18 +229,24 @@ func buildPlan(changes file.Changes, disk foldersOnDisk, pair, clean bool, limit
 	return p
 }
 
-func (p *previewPlan) addProblem(groups map[[2]string]*problem, old, target, reason string) {
+func (p *previewPlan) addConflict(g *folder, ch *file.Change, tag string) {
 	p.conflicts++
-	key := [2]string{target, reason}
-
-	g := groups[key]
-	if g == nil {
-		g = &problem{target: target, reason: reason}
-		groups[key] = g
-		p.problems = append(p.problems, g)
+	if ch.IsDir {
+		p.conflictDirs++
 	}
 
-	g.sources = append(g.sources, old)
+	r := &row{
+		isDir:        ch.IsDir,
+		conflict:     tag,
+		showFullName: ch.Status.ID == status.FilenameLengthExceeded.ID,
+	}
+	p.setPaths(g, r, ch.SourcePath, ch.TargetPath)
+
+	if ch.TargetPath == "" || ch.Status.ID == status.EmptyFilename.ID {
+		r.name = ""
+	}
+
+	g.conflicts = append(g.conflicts, r)
 }
 
 func (p *previewPlan) addRow(g *folder, rows map[pairKey]*row, ch *file.Change, pair bool) {
@@ -288,6 +299,12 @@ func (p *previewPlan) addRow(g *folder, rows map[pairKey]*row, ch *file.Change, 
 		p.extWidth = max(p.extWidth, runewidth.StringWidth(safe(extension)))
 	}
 
+	p.setPaths(g, r, old, target)
+	g.rows = append(g.rows, r)
+	p.nameWidth = max(p.nameWidth, runewidth.StringWidth(safe(r.name)))
+}
+
+func (p *previewPlan) setPaths(g *folder, r *row, old, target string) {
 	r.name, r.old = filepath.Base(target), filepath.Base(old)
 
 	if r.isDir {
@@ -298,9 +315,7 @@ func (p *previewPlan) addRow(g *folder, rows map[pairKey]*row, ch *file.Change, 
 		r.source = slash(src)
 	}
 
-	g.rows = append(g.rows, r)
 	p.sourceWidth = max(p.sourceWidth, runewidth.StringWidth(safe(r.source+r.old)))
-	p.nameWidth = max(p.nameWidth, runewidth.StringWidth(safe(r.name)))
 }
 
 func slash(dir string) string {
@@ -311,6 +326,13 @@ func (p *previewPlan) finishFolders(disk foldersOnDisk, limit int) map[string]bo
 	occupied := map[string]bool{}
 
 	for _, g := range p.folders {
+		if len(g.rows) == 0 {
+			continue
+		}
+
+		_, exists := disk[g.path]
+
+		g.newDir = !exists
 		if limit > 0 && len(g.rows) > limit {
 			g.more = len(g.rows) - limit
 			g.rows = g.rows[:limit]

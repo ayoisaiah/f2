@@ -382,8 +382,7 @@ offre plusieurs options pour un contrôle précis du processus de renommage.
   empty_folders = "Dossiers laissés vides (%s) : %s"
   remove = "À supprimer (%s) : %s"
   pair = "%s = une ligne par paire. Les deux fichiers reçoivent le même nouveau nom."
-  next = "Suite"
-  instructions = "Relancez avec -F pour vérifier les corrections, puis avec -x pour les appliquer"
+  instructions = "appliquer les corrections automatiques avec %s"
   ready = "%s à renommer"
   none = "0 conflit"
   conflicting = "%s en conflit"
@@ -394,10 +393,7 @@ offre plusieurs options pour un contrôle précis du processus de renommage.
   overwrite = "écrasement"
   auto_fixed = "correction automatique de %s"
   renamed_folder = "dossier renommé"
-  conflicts = "CONFLITS"
   empty = "(vide)"
-  fix = "Solution"
-  resolve = "Ajoutez -F pour les résoudre automatiquement ou modifiez le motif"
   conflict_error = "conflit : résolvez-le manuellement ou utilisez -F/--fix-conflicts"
   overwriting_new_path = "deux fichiers auraient le même nom"
   target_exists = "la cible existe déjà sur le disque"
@@ -407,6 +403,11 @@ offre plusieurs options pour un contrôle précis du processus de renommage.
   source_already_renamed = "un autre renommage modifie d’abord la source"
   source_not_found = "fichier source introuvable"
   forbidden_characters_present = "le nouveau nom contient des caractères interdits"
+
+  duplicate = "cible en double"
+  trailing_period = "point final"
+  invalid_chars = "caractères interdits"
+  source_renamed = "source renommée"
 
   [preview.file]
     one = "{{.PluralCount}} fichier"
