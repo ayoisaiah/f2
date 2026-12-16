@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/gookit/color"
+
 	"github.com/ayoisaiah/f2/v2/internal/apperr"
 	"github.com/ayoisaiah/f2/v2/internal/file"
 	"github.com/ayoisaiah/f2/v2/internal/status"
@@ -180,6 +182,9 @@ func TestPrintResults(t *testing.T) {
 }
 
 func TestReport(t *testing.T) {
+	color.ForceColor()
+	t.Cleanup(color.RevertColorLevel)
+
 	t.Setenv("LC_ALL", "en_US.UTF-8")
 	t.Setenv("TERM", "xterm")
 	t.Setenv("COLORTERM", "truecolor")

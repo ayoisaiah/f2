@@ -85,7 +85,6 @@ func preview(conf *config.Config, changes file.Changes) {
 
 	t := terminal{Writer: conf.Stdout, width: defaultWidth}
 	if !conf.NoColor {
-		// PTerm forces truecolor globally, so check the actual terminal once per run.
 		t.level = color.DetectColorLevel()
 	}
 

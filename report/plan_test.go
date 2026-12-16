@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/gookit/color"
 	"github.com/mattn/go-runewidth"
 	"github.com/sebdah/goldie/v2"
 	"github.com/stretchr/testify/require"
@@ -218,6 +219,10 @@ func TestShorten(t *testing.T) {
 }
 
 func TestPreviewColors(t *testing.T) {
+	// RenderString caches terminal support before the test sets TERM.
+	color.ForceColor()
+	t.Cleanup(color.RevertColorLevel)
+
 	t.Setenv("COLORTERM", "truecolor")
 
 	var out bytes.Buffer
