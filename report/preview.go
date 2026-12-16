@@ -387,7 +387,7 @@ func (t terminal) printRow(p *previewPlan, indent string, r *row) {
 	extensions := ""
 	if p.extWidth > 0 {
 		extensions = "  " + t.paint(
-			purple,
+			context,
 			runewidth.FillRight(safe(r.extensions), p.extWidth),
 		)
 		width += 2 + p.extWidth
