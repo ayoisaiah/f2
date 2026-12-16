@@ -4,7 +4,7 @@
   "description": "",
   "main": "",
   "dependencies": {
-    "vitepress": "^1.6.4"
+    "vitepress": "2.0.0-alpha.21"
   },
   "scripts": {
     "docs:dev": "vitepress dev .",
