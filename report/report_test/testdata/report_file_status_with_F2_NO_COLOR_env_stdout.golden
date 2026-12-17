@@ -3,4 +3,4 @@ file1.txt             → existing_file.txt                                     
 macos_update_notes_2023.txt                                                                                  = unchanged
 1 ignored: nonexistent_file.txt
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-DRY RUN · ✓ 2 files to rename · 0 conflicts · apply with -x/--exec
+DRY RUN · ✓ 2 files to rename · apply with -x

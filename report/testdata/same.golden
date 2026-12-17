@@ -2,5 +2,4 @@ DSC01  ARW JPG  → 001
 notes.txt                                                                                                    = unchanged
 map.png                                                                                                      = unchanged
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-DRY RUN · ✓ 2 files to rename · 0 conflicts · apply with -x/--exec
-ARW JPG = one line per pair: both files get the same new name
+DRY RUN · ✓ 2 files to rename · apply with -x

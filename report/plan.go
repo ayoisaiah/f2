@@ -16,7 +16,7 @@ import (
 )
 
 type previewPlan struct {
-	root, pairExample                 string
+	root                              string
 	folders                           []*folder
 	files                             []plannedFile
 	unchanged, ignored, empty, remove []string
@@ -285,9 +285,6 @@ func (p *previewPlan) addRow(g *folder, rows map[pairKey]*row, ch *file.Change, 
 			prev.extensions += " " + extension
 
 			prev.originalTarget = key.original
-			if p.pairExample == "" {
-				p.pairExample = prev.extensions
-			}
 
 			p.extWidth = max(p.extWidth, runewidth.StringWidth(safe(prev.extensions)))
 

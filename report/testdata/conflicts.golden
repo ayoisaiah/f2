@@ -4,5 +4,4 @@ DSC02.JPG                → 002.JPG                                            
 DSC02 copy.JPG           → 002.JPG                                                                    ✕ duplicate target
 DSC03.JPG                → 003.JPG                                                                       ✕ target exists
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-DRY RUN · ✓ 3 files to rename · ✕ 3 files in conflict · apply automatic fixes with -F
-ARW JPG = one line per pair: both files get the same new name
+DRY RUN · ✓ 3 files to rename · ✕ 3 files in conflict · fix automatically with -F

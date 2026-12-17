@@ -58,7 +58,7 @@ F2_DEFAULT_OPTS="--hidden" f2 -f 'hid'
 ```text
 .hidden  → .den
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-DRY RUN · ✓ 1 file to rename · 0 conflicts · apply with -x/--exec
+DRY RUN · ✓ 1 file to rename · apply with -x
 ```
 
 ## 2. F2_NO_COLOR and NO_COLOR

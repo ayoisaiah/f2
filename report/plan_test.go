@@ -164,7 +164,6 @@ func TestPairConflict(t *testing.T) {
 	p := buildPlan(changes, nil, true, false, 0)
 	require.Equal(t, 1, p.conflicts)
 	require.Equal(t, "ARW", p.folders[0].rows[0].extensions)
-	require.Empty(t, p.pairExample)
 }
 
 func TestRootDestination(t *testing.T) {

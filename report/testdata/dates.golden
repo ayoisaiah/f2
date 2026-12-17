@@ -4,5 +4,5 @@
 └─ 07-Jul/2024-07-02/                                                                                       + new folder
      wedding/b.jpg  → 002.jpg
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-DRY RUN · ✓ 2 files to rename · 0 conflicts · 5 folders created · apply with -x/--exec
+DRY RUN · ✓ 2 files to rename · 5 folders created · apply with -x
 ! 1 folder left empty: wedding/

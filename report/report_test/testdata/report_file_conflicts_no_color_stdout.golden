@@ -7,4 +7,4 @@ original.txt          → this_is_a_very_long_filename_that_exceeds_the_maximum_
 1.txt                 → 2.txt                                                                           ✕ source renamed
 nonexistent_file.txt  → new_name.txt                                                                  ✕ source not found
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-DRY RUN · ✓ 0 files to rename · ✕ 8 files in conflict · apply automatic fixes with -F
+DRY RUN · ✓ 0 files to rename · ✕ 8 files in conflict · fix automatically with -F

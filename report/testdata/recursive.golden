@@ -4,4 +4,4 @@
 ./trips/paris/
    b.jpg  → 2.jpg
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-DRY RUN · ✓ 2 files to rename · 0 conflicts · apply with -x/--exec
+DRY RUN · ✓ 2 files to rename · apply with -x

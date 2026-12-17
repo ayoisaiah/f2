@@ -27,7 +27,7 @@ f2 -f 'a' -r 'b' path/to/dir path/to/file.txt
 ```
 
 - Hidden files are excluded by default unless you specify `-H` to include them.
-- F2 runs in dry-run mode by default. You must use `-x/--exec` to apply the
+- F2 runs in dry-run mode by default. You must use `-x` to apply the
   changes.
 
 Some examples below summarize the original and proposed names in tables. See
@@ -47,7 +47,7 @@ Screenshot from 2022-04-12 15:58:55.png  → Screenshot_from_2022-04-12_15:58:55
 Screenshot from 2022-06-03 11:29:16.png  → Screenshot_from_2022-06-03_11:29:16.png
 Screenshot from 2022-09-26 21:19:15.png  → Screenshot_from_2022-09-26_21:19:15.png
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-DRY RUN · ✓ 4 files to rename · 0 conflicts · apply with -x/--exec
+DRY RUN · ✓ 4 files to rename · apply with -x
 ```
 
 Arguments to `-f` are treated as

@@ -213,11 +213,6 @@ func (t terminal) render(p *previewPlan) {
 		)
 		fmt.Fprintln(t, t.paint(warning, "−"), t.paint(body, line))
 	}
-
-	if p.pairExample != "" {
-		line := fmt.Sprintf(localize.T("preview.pair"), safe(p.pairExample))
-		fmt.Fprintln(t, t.paint(context, line))
-	}
 }
 
 func (t terminal) notes(paths []string, label, tag string) {
@@ -268,12 +263,13 @@ func (p *previewPlan) summary(t terminal, interactive bool) string {
 		green,
 		ready+fmt.Sprintf(localize.T("preview.ready"), itemCount(p.ready, readyDirs)),
 	)
-	if p.conflicts == 0 {
-		line += sep + t.paint(context, localize.T("preview.none"))
-	} else {
+	if p.conflicts > 0 {
 		line += sep + t.paint(
 			red,
-			mark+fmt.Sprintf(localize.T("preview.conflicting"), itemCount(p.conflicts, conflictDirs)),
+			mark+fmt.Sprintf(
+				localize.T("preview.conflicting"),
+				itemCount(p.conflicts, conflictDirs),
+			),
 		)
 	}
 
@@ -285,7 +281,7 @@ func (p *previewPlan) summary(t terminal, interactive bool) string {
 	}
 
 	if interactive {
-		hint, flag := "preview.apply", "-x/--exec"
+		hint, flag := "preview.apply", "-x"
 		if p.conflicts > 0 {
 			hint, flag = "preview.instructions", "-F"
 		}

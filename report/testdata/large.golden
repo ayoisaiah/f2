@@ -20,5 +20,5 @@
      trip3/IMG236.jpg  → 236.jpg
      … 75 more
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-DRY RUN · ✓ 312 files to rename · 0 conflicts · 5 folders created · apply with -x/--exec
+DRY RUN · ✓ 312 files to rename · 5 folders created · apply with -x
 ! 4 folders left empty: trip0/ · trip1/ · trip2/ · trip3/
