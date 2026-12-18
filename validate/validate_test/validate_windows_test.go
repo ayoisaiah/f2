@@ -4,6 +4,7 @@
 package validate_test
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 	"unicode/utf16"
@@ -146,5 +147,19 @@ func TestValidateWindowsMaxLengthEmojiCycle(t *testing.T) {
 		validateFileCycle(t, prefix+"1.txt", prefix+"2.txt", false, func(name string) int {
 			return len(utf16.Encode([]rune(name)))
 		})
+	})
+}
+
+func TestAutoFixPairWindows(t *testing.T) {
+	dir := t.TempDir()
+	primary := &file.Change{Source: "old.jpg", Target: "ph?oto..jpg", BaseDir: dir}
+	sidecar := &file.Change{Source: "old", Target: "ph?oto.", BaseDir: dir, PrimaryPair: primary}
+	validateTest(t, []testutil.TestCase{
+		{
+			Name:    "clean forbidden characters and a trailing dot on the extensionless member",
+			Changes: file.Changes{primary, sidecar},
+			Args:    autoFixArgs,
+			Want:    []string{filepath.Join(dir, "photo.jpg"), filepath.Join(dir, "photo")},
+		},
 	})
 }

@@ -67,6 +67,9 @@ instead).
 
 **Notes**
 
+- With `--pair -F`, a conflict on any member changes the name for the whole
+  group. If `photo.jpg` and `photo(1).raw` already exist, F2 uses
+  `photo(2).jpg` and `photo(2).raw`.
 - In pair renaming mode, file extensions are automatically preserved, so you
   don't need to use the `-e/--ignore-ext` option or specify the `{ext}`
   variable.

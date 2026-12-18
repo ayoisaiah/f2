@@ -102,7 +102,16 @@ func replaceMatches(
 		// Detect and rename file pairs
 		if change.PrimaryPair != nil {
 			ext := filepath.Ext(change.Source)
-			common := pathutil.StripExtension(change.PrimaryPair.Target)
+			primary := change.PrimaryPair
+
+			// Strip only the original extension so dots introduced by the
+			// replacement remain part of the shared stem.
+			common := strings.TrimSuffix(primary.Target, filepath.Ext(primary.SourcePath))
+			if primary.Target == "." {
+				// filepath.Clean turns an empty replacement into a dot.
+				common = ""
+			}
+
 			change.Target = common + ext
 			change.TargetPath = filepath.Join(
 				change.TargetDir,

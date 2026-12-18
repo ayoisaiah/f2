@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/pterm/pterm"
@@ -64,6 +65,104 @@ func TestImagePairRenaming(t *testing.T) {
 	tc.SnapShot.Stderr = stderr.Bytes()
 
 	testutil.CompareGoldenFile(t, tc)
+}
+
+func TestEmptyPairPreview(t *testing.T) {
+	t.Chdir(t.TempDir())
+
+	for _, name := range []string{"old", "old.jpg"} {
+		require.NoError(t, os.WriteFile(name, nil, 0o600))
+	}
+
+	var out bytes.Buffer
+
+	app, err := f2.New(&bytes.Buffer{}, &out)
+	require.NoError(t, err)
+	err = app.Run(t.Context(), []string{"f2", "--pair", "-f", "^old", "-r", "", "--json"})
+	require.ErrorIs(t, err, apperr.ErrConflict)
+
+	var changes []struct{ Source, Target string }
+	require.NoError(t, json.Unmarshal(out.Bytes(), &changes))
+	require.Len(t, changes, 2)
+	require.Equal(t, "old.jpg", changes[1].Source)
+	require.Equal(t, ".jpg", changes[1].Target)
+}
+
+func TestPairConflictResolution(t *testing.T) {
+	for _, tc := range []struct {
+		name, target string
+		files        []string
+		want         []string
+		flags        []string
+	}{
+		{
+			name:   "keep sidecars together across blocked suffixes",
+			target: "photo",
+			files:  []string{"old.raw", "old.jpg", "photo.jpg", "photo(1).raw"},
+			want:   []string{"photo(2).raw", "photo(2).jpg", "photo.jpg", "photo(1).raw"},
+			flags:  []string{"--pair-order", "raw,jpg"},
+		},
+		{
+			name:   "keep dotted stem with extensionless primary",
+			target: "photo.v2",
+			files:  []string{"old", "old.jpg", "photo.jpg"},
+			want:   []string{"photo.v2", "photo.v2.jpg", "photo.jpg"},
+		},
+		{
+			name:   "suffix the full dotted stem on a sidecar conflict",
+			target: "photo.v2",
+			files:  []string{"old", "old.jpg", "photo.v2.jpg"},
+			want:   []string{"photo.v2(1)", "photo.v2(1).jpg", "photo.v2.jpg"},
+		},
+		{
+			name:  "restore both names on empty target",
+			files: []string{"old", "old.jpg"},
+			want:  []string{"old", "old.jpg"},
+		},
+		{
+			name:   "honor explicit overwrites",
+			target: "photo",
+			files:  []string{"old.raw", "old.jpg", "photo.jpg"},
+			want:   []string{"photo.raw", "photo.jpg"},
+			flags:  []string{"--allow-overwrites"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			t.Setenv("TMPDIR", t.TempDir())
+
+			for _, name := range tc.files {
+				require.NoError(t, os.WriteFile(name, []byte(name), 0o600))
+			}
+
+			var out bytes.Buffer
+
+			app, err := f2.New(&bytes.Buffer{}, &out)
+			require.NoError(t, err)
+
+			args := []string{
+				"f2",
+				"--pair",
+				"-f",
+				"^old",
+				"-r",
+				tc.target,
+				"-F",
+				"-x",
+			}
+			require.NoError(t, app.Run(t.Context(), slices.Concat(args, tc.flags)))
+
+			entries, err := os.ReadDir(".")
+			require.NoError(t, err)
+			require.Len(t, entries, len(tc.want))
+
+			for i, name := range tc.want {
+				got, err := os.ReadFile(name)
+				require.NoError(t, err)
+				require.Equal(t, tc.files[i], string(got))
+			}
+		})
+	}
 }
 
 func TestConditionalSearch(t *testing.T) {
