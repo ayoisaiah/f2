@@ -554,6 +554,46 @@ func makeAcyclicChain(tb testing.TB, count int) file.Changes {
 	return changes
 }
 
+func TestValidateEarlierSources(t *testing.T) {
+	for _, tc := range []struct {
+		want   status.Status
+		name   string
+		owners file.Changes
+	}{
+		{name: "ignored", owners: file.Changes{{Target: "new", Status: status.Ignored}}, want: status.PathExists},
+		{name: "missing", owners: file.Changes{{Target: "new", Status: status.SourceNotFound}}, want: status.PathExists},
+		{name: "case only", owners: file.Changes{{Target: "A", Status: status.OK}}, want: status.PathExists},
+		{name: "unchanged", owners: file.Changes{{Target: "a", Status: status.OK}}, want: status.PathExists},
+		{
+			name: "ignored duplicate after move",
+			owners: file.Changes{
+				{Target: "new", Status: status.OK},
+				{Target: "other", Status: status.Ignored},
+			},
+			want: status.OK,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			writeTestFiles(t, dir, "a", "b")
+
+			for _, owner := range tc.owners {
+				owner.BaseDir, owner.Source = dir, "a"
+			}
+
+			ch := &file.Change{BaseDir: dir, Source: "b", Target: "a", Status: status.OK}
+			changes := tc.owners
+			changes = append(changes, ch)
+			testutil.UpdateFileChanges(changes)
+			validate.Validate(changes, false, false, nil, "")
+
+			if ch.Status != tc.want {
+				t.Fatalf("status = %v, want %v", ch.Status, tc.want)
+			}
+		})
+	}
+}
+
 func TestValidateLargeAcyclicChain(t *testing.T) {
 	changes := makeAcyclicChain(t, 100)
 

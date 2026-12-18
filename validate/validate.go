@@ -30,13 +30,15 @@ type pairGroup struct {
 }
 
 type validationCtx struct {
-	pairs               map[*file.Change]*pairGroup
+	fixConflictsRegex   *regexp.Regexp
 	nextIncrement       map[targetKey]int
 	seenPaths           map[string]int
 	sources             map[string]*file.Change
-	fixConflictsRegex   *regexp.Regexp
+	vacated             map[string]bool
+	pairs               map[*file.Change]*pairGroup
 	fixConflictsPattern string
 	changes             file.Changes
+	indexedSources      int
 	changeIndex         int
 	unresolved          bool
 	autoFix             bool
@@ -416,6 +418,29 @@ func checkEmptyFilenameConflict(
 	return
 }
 
+func (ctx *validationCtx) sourceVacated(path string) bool {
+	// Auto-fix can reorder moves, so a later owner can also free the path.
+	if ctx.autoFix {
+		owner := ctx.sources[path]
+		return owner != nil && vacatesSource(owner)
+	}
+
+	// Index earlier moves only when a target already exists on disk.
+	if ctx.vacated == nil {
+		ctx.vacated = make(map[string]bool, len(ctx.changes))
+	}
+
+	for _, earlier := range ctx.changes[ctx.indexedSources:ctx.changeIndex] {
+		if vacatesSource(earlier) {
+			ctx.vacated[earlier.SourcePath] = true
+		}
+	}
+
+	ctx.indexedSources = ctx.changeIndex
+
+	return ctx.vacated[path]
+}
+
 // checkPathExistsConflict reports if the newly renamed path
 // already exists on the filesystem.
 func checkPathExistsConflict(
@@ -449,21 +474,8 @@ func checkPathExistsConflict(
 			return
 		}
 
-		// Don't report a conflict if target path is changing before
-		// the source path is renamed. When fixing conflicts, a target
-		// that changes later is fine too: the renames are reordered below.
-		if ctx.autoFix {
-			if owner := ctx.sources[change.TargetPath]; owner != nil &&
-				vacatesSource(owner) {
-				return
-			}
-		} else {
-			for _, earlier := range ctx.changes[:ctx.changeIndex] {
-				if change.TargetPath == earlier.SourcePath &&
-					vacatesSource(earlier) {
-					return
-				}
-			}
+		if ctx.sourceVacated(change.TargetPath) {
+			return
 		}
 
 		conflictDetected = true
