@@ -42,6 +42,18 @@ func backupChanges(
 	fileName string,
 	w io.Writer,
 ) (err error) {
+	successful := make(file.Changes, 0, len(changes))
+	for _, change := range changes {
+		if change.Error == nil {
+			successful = append(successful, change)
+		}
+	}
+
+	// If there is nothing to undo, keep the previous record.
+	if len(successful) == 0 && len(cleanedDirs) == 0 {
+		return nil
+	}
+
 	if w == nil {
 		backupFile, err := createBackupFile(fileName)
 		if err != nil {
@@ -56,7 +68,7 @@ func backupChanges(
 	}
 
 	b := file.Backup{
-		Changes:     changes,
+		Changes:     successful,
 		CleanedDirs: cleanedDirs,
 	}
 

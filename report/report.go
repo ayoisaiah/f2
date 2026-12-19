@@ -183,7 +183,11 @@ func PrintResults(conf *config.Config, fileChanges file.Changes, err error) {
 	for i := range fileChanges {
 		change := fileChanges[i]
 
-		if conf.PipeOutput && change.Error == nil {
+		if change.Error != nil {
+			continue
+		}
+
+		if conf.PipeOutput {
 			pterm.Fprintln(conf.Stdout, change.TargetPath)
 		}
 

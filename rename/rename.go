@@ -3,6 +3,7 @@
 package rename
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -137,7 +138,7 @@ func (r *Renamer) commit(fileChanges file.Changes) []int {
 				slog.String("intermediate_target", targetPath),
 			)
 
-			err = os.Rename(targetPath, ch.TargetPath) // step 3
+			err = finalizeCaseRename(targetPath, ch.TargetPath, os.Rename) // step 3
 		}
 
 		if err != nil {
@@ -249,4 +250,26 @@ func (r *Renamer) PostRename(
 	}
 
 	report.PrintResults(r.conf, fileChanges, renameErr)
+}
+
+func finalizeCaseRename(intermediate, final string, renameFile func(string, string) error) error {
+	if err := renameFile(intermediate, final); err != nil {
+		return err
+	}
+
+	// Some CIFS mounts acknowledge a rename without moving the entry.
+	// Check once so a stranded file is reported with its recovery path.
+	_, err := os.Lstat(intermediate)
+	switch {
+	case err == nil:
+		return fmt.Errorf(
+			"rename to %q reported success, but the file remains at %q",
+			final,
+			intermediate,
+		)
+	case errors.Is(err, os.ErrNotExist):
+		return nil
+	default:
+		return fmt.Errorf("verify rename from %q to %q: %w", intermediate, final, err)
+	}
 }
