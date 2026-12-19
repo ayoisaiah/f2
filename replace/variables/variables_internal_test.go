@@ -5,6 +5,20 @@ import (
 	"testing"
 )
 
+func TestExifText(t *testing.T) {
+	for _, tc := range []struct{ raw, want string }{
+		{"\x00iPhone 7 back camera\x00", "iPhone 7 back camera"},
+		{"Canon\x00XYZ", "Canon"},
+		{"\x00\x00Canon\x00\xff", "Canon"},
+		{"Camera\r\nModel", "CameraModel"},
+		{"invalid\xff", ""},
+	} {
+		if got := exifText([]byte(tc.raw)); got != tc.want {
+			t.Errorf("exifText(%q) = %q, want %q", tc.raw, got, tc.want)
+		}
+	}
+}
+
 func TestVariableRegex(t *testing.T) {
 	testCases := []struct {
 		name      string

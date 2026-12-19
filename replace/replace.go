@@ -287,48 +287,44 @@ func prepNextChain(
 	return g.Wait()
 }
 
-// preExtractMetadata parallelizes the extraction of ID3 and Hashing metadata
-// to speed up the replacement process.
+// preExtractMetadata reads EXIF, ID3 and hash values in parallel before ordered replacement.
 func preExtractMetadata(
 	ctx context.Context,
 	conf *config.Config,
 	matches file.Changes,
 ) error {
-	type replacementVars struct {
-		vars        variables.Variables
-		hashPresent bool
-		id3Present  bool
-	}
+	var needsExif, needsOtherMetadata bool
 
-	var extractionNeeded bool
-
-	rvars := make([]replacementVars, len(conf.ReplacementSlice))
+	rvars := make([]variables.Variables, len(conf.ReplacementSlice))
 
 	for i, v := range conf.ReplacementSlice {
-		vars, err := variables.Extract(v)
+		var err error
+
+		rvars[i], err = variables.Extract(v)
 		if err != nil {
 			return err
 		}
 
-		rvars[i].vars = vars
-
-		if len(vars.HashMatches()) > 0 {
-			rvars[i].hashPresent = true
-			extractionNeeded = true
-		}
-
-		if len(vars.ID3Matches()) > 0 {
-			rvars[i].id3Present = true
-			extractionNeeded = true
-		}
+		needsExif = needsExif || len(rvars[i].ExifMatches()) > 0
+		needsOtherMetadata = needsOtherMetadata || len(rvars[i].HashMatches()) > 0 ||
+			len(rvars[i].ID3Matches()) > 0
 	}
 
-	if !extractionNeeded {
+	if !needsOtherMetadata && (!needsExif || len(matches) < 2) {
 		return nil
 	}
 
+	workers := runtime.NumCPU()
+
+	if needsExif {
+		// Each decoder holds the image's raw EXIF block and parsed tags.
+		const maxExifWorkers = 8
+
+		workers = min(runtime.GOMAXPROCS(0), maxExifWorkers)
+	}
+
 	g, _ := errgroup.WithContext(ctx)
-	g.SetLimit(runtime.NumCPU())
+	g.SetLimit(workers)
 
 	for i := range matches {
 		change := matches[i]
@@ -338,19 +334,16 @@ func preExtractMetadata(
 		}
 
 		g.Go(func() error {
+			if needsExif && change.PrimaryPair == nil &&
+				(conf.Search.FindCond == nil || change.MatchesFindCond) {
+				variables.PreExtractExif(change, rvars)
+			}
+
 			for i := range rvars {
 				rv := &rvars[i]
-
-				if rv.id3Present && change.ID3Data == nil {
-					err := variables.Replace(ctx, conf, change, &rv.vars)
-					if err != nil {
-						return err
-					}
-				}
-
-				if rv.hashPresent && change.HashData == nil {
-					err := variables.Replace(ctx, conf, change, &rv.vars)
-					if err != nil {
+				if (len(rv.ID3Matches()) > 0 && change.ID3Data == nil) ||
+					(len(rv.HashMatches()) > 0 && change.HashData == nil) {
+					if err := variables.Replace(ctx, conf, change, rv); err != nil {
 						return err
 					}
 				}

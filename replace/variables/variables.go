@@ -10,15 +10,6 @@ import (
 	"github.com/ayoisaiah/f2/v2/internal/file"
 )
 
-func greatestCommonDivisor(a, b int) int {
-	precision := 0.0001
-	if float64(b) < precision {
-		return a
-	}
-
-	return greatestCommonDivisor(b, a%b)
-}
-
 // replaceSlashes replaces forward and backward slashes in the input with an
 // underscore character.
 func replaceSlashes(input string) string {

@@ -176,6 +176,51 @@ func TestVariables(t *testing.T) {
 			},
 		},
 		{
+			Name: "skip EXIF read errors for unmatched replacements in a chain",
+			Changes: file.Changes{
+				{BaseDir: "testdata", Source: "pic.jpg"},
+				{BaseDir: "testdata", Source: "missing.jpg"},
+			},
+			Args: []string{"-f", ".jpg$", "-r", "", "-f", "^pic$", "-r", "{x.make}_{x.make}"},
+			Want: []string{"testdata/FUJIFILM_FUJIFILM", "testdata/missing"},
+		},
+		{
+			Name: "report open errors when EXIF is required",
+			Changes: file.Changes{
+				{BaseDir: "testdata", Source: "pic.jpg"},
+				{BaseDir: "testdata", Source: "missing.jpg"},
+			},
+			Args:  []string{"-r", "{x.make}"},
+			Error: os.ErrNotExist,
+		},
+		{
+			Name: "preserve file order and date formats across EXIF replacements",
+			Changes: file.Changes{
+				{BaseDir: "testdata", Source: "image.dng"},
+				{BaseDir: "testdata", Source: "pic.jpg"},
+				{BaseDir: "testdata", Source: "gps.jpg"},
+			},
+			Want: []string{
+				"testdata/01_Canon_2005-08_400",
+				"testdata/02_FUJIFILM_2001-05_100",
+				"testdata/03_NIKON_2008-10_64",
+			},
+			Args: []string{
+				"-f", ".*", "-r", "{%02d}_{x.make}_{x.cdt.YYYY}",
+				"-f", "$", "-r", "-{x.cdt.MM}_{x.iso}",
+			},
+		},
+		{
+			Name: "replace EXIF coordinates, software and camera settings",
+			Changes: file.Changes{
+				{BaseDir: "testdata", Source: "gps.jpg"},
+			},
+			Want: []string{
+				"testdata/43.46745_11.88513_Nikon Transfer 1.1 W_112mm_1_75s.jpg",
+			},
+			Args: []string{"-r", "{x.lat}_{x.lon}_{x.soft}_{x.fl35}mm_{x.et}s{ext}"},
+		},
+		{
 			Name: "replace with Exif DateTimeOriginal in Unix time",
 			Changes: file.Changes{
 				{

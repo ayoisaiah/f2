@@ -58,6 +58,7 @@ type Change struct {
 	PrimaryPair   *Change                `json:"-"`
 	ExiftoolData  *exiftool.FileMetadata `json:"-"`
 	ID3Data       *ID3                   `json:"-"`
+	ExifData      map[string]string      `json:"-"`
 	HashData      map[string]string      `json:"-"`
 	Status        status.Status          `json:"status"`
 	OriginalName  string                 `json:"-"`

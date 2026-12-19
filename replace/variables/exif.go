@@ -1,39 +1,23 @@
 package variables
 
 import (
+	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
+	"math/big"
 	"os"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/rwcarlsen/goexif/exif"
+	"github.com/rwcarlsen/goexif/tiff"
 
 	"github.com/ayoisaiah/f2/v2/internal/config"
 	"github.com/ayoisaiah/f2/v2/internal/file"
 )
-
-// Exif represents exif information from an image file.
-type Exif struct {
-	Latitude              string
-	DateTimeOriginal      string
-	Make                  string
-	Model                 string
-	Longitude             string
-	Software              string
-	LensModel             string
-	ImageLength           []int
-	ImageWidth            []int
-	FNumber               []string
-	FocalLength           []string
-	FocalLengthIn35mmFilm []int
-	PixelYDimension       []int
-	PixelXDimension       []int
-	ExposureTime          []string
-	ISOSpeedRatings       []int
-}
 
 // Replace replaces the exif variables in an input string
 // if an error occurs while attempting to get the value represented
@@ -47,87 +31,135 @@ func (ev exifVars) Replace(
 		return nil
 	}
 
-	target, err := replaceExifVars(conf, change.Target, change.SourcePath, ev)
-	if err != nil {
-		return err
-	}
+	var x *exif.Exif
 
-	change.Target = target
+	for i := range ev.matches {
+		current := &ev.matches[i]
+
+		value, ok := change.ExifData[current.val[0]]
+		if !ok && x == nil {
+			if !current.regex.MatchString(change.Target) {
+				continue
+			}
+
+			var err error
+
+			x, err = getExifData(change.SourcePath)
+			if err != nil {
+				return err
+			}
+		}
+
+		if !ok {
+			value = exifValue(x, current)
+		}
+
+		tag := transformString(conf, replaceSlashes(value), current.transformToken)
+		change.Target = RegexReplace(current.regex, change.Target, tag, 0, nil)
+	}
 
 	return nil
 }
 
-// getExifData retrieves the exif data embedded in an image file.
-// Errors in decoding the exif data are ignored intentionally since
-// the corresponding exif variable will be replaced by an empty
-// string.
-func getExifData(sourcePath string) (*Exif, error) {
+// PreExtractExif decodes a file once for the entire replacement chain.
+// Keep only the requested values so the decoded image metadata can be released.
+func PreExtractExif(change *file.Change, vars []Variables) {
+	x, err := getExifData(change.SourcePath)
+	if err != nil {
+		// A later replacement may not match. Retry and report the error on demand.
+		change.ExifData = nil
+		return
+	}
+
+	change.ExifData = make(map[string]string)
+
+	for i := range vars {
+		for j := range vars[i].exif.matches {
+			match := &vars[i].exif.matches[j]
+
+			key := match.val[0]
+			if _, ok := change.ExifData[key]; !ok {
+				change.ExifData[key] = exifValue(x, match)
+			}
+		}
+	}
+}
+
+// A file without decodable EXIF still needs its placeholders replaced.
+func getExifData(sourcePath string) (*exif.Exif, error) {
 	f, err := os.Open(sourcePath)
 	if err != nil {
 		return nil, err
 	}
-
 	defer f.Close()
 
-	exifData := &Exif{}
-
 	x, err := exif.Decode(f)
-	if err == nil {
-		var b []byte
-
-		b, err = x.MarshalJSON()
-		if err == nil {
-			_ = json.Unmarshal(b, exifData)
-		}
-
-		lat, lon, err := x.LatLong()
-		if err == nil {
-			exifData.Latitude = fmt.Sprintf("%.5f", lat)
-			exifData.Longitude = fmt.Sprintf("%.5f", lon)
-		}
+	if err != nil {
+		return &exif.Exif{}, nil
 	}
 
-	return exifData, nil
+	return x, nil
 }
 
-// getExifExposureTime retrieves the exposure time from
-// exif data. This exposure time may be a fraction
-// so it is reduced to its simplest form and the
-// forward slash is replaced with an underscore since
-// it is forbidden in file names.
-func getExifExposureTime(exifData *Exif) string {
-	et := strings.Split(exifData.ExposureTime[0], "/")
-	if len(et) == 1 {
-		return et[0]
+func exifInteger(x *exif.Exif, names ...exif.FieldName) string {
+	for _, name := range names {
+		tag, err := x.Get(name)
+		if err != nil || tag.Count == 0 {
+			continue
+		}
+
+		if n, err := tag.Int64(0); err == nil {
+			return strconv.FormatInt(n, 10)
+		}
 	}
 
-	x, y := et[0], et[1]
+	return ""
+}
 
-	numerator, err := strconv.Atoi(x)
-	if err != nil {
+func exifFraction(x *exif.Exif, name exif.FieldName) string {
+	tag, err := x.Get(name)
+	if err != nil || tag.Count == 0 {
 		return ""
 	}
 
-	denominator, err := strconv.Atoi(y)
-	if err != nil {
+	n, d, err := tag.Rat2(0)
+	if err != nil || d == 0 {
 		return ""
 	}
 
-	divisor := greatestCommonDivisor(numerator, denominator)
-	if (numerator/divisor)%(denominator/divisor) == 0 {
-		return fmt.Sprintf(
-			"%d",
-			(numerator/divisor)/(denominator/divisor),
-		)
+	if name == exif.ExposureTime {
+		return big.NewRat(n, d).RatString()
 	}
 
-	return fmt.Sprintf("%d_%d", numerator/divisor, denominator/divisor)
+	return strconv.FormatFloat(float64(n)/float64(d), 'f', -1, 64)
 }
 
-// getExifDate parses the exif original date and returns it
-// in the specified format.
-func getExifDate(exifData *Exif, token string) string {
-	dateTimeString := exifData.DateTimeOriginal
+func exifString(x *exif.Exif, name exif.FieldName) string {
+	tag, err := x.Get(name)
+	if err != nil || (tag.Format() != tiff.StringVal && tag.Format() != tiff.UndefVal) {
+		return ""
+	}
+
+	return exifText(tag.Val)
+}
+
+// Skip leading NUL padding before looking for the string terminator.
+func exifText(raw []byte) string {
+	raw, _, _ = bytes.Cut(bytes.TrimLeft(raw, "\x00"), []byte{0})
+	if !utf8.Valid(raw) {
+		return ""
+	}
+
+	return strings.Map(func(r rune) rune {
+		if unicode.IsPrint(r) {
+			return r
+		}
+
+		return -1
+	}, string(raw))
+}
+
+func getExifDate(dateTimeString, token string) string {
 	dateTimeSlice := strings.Split(dateTimeString, " ")
 
 	// must include date and time components
@@ -147,131 +179,47 @@ func getExifDate(exifData *Exif, token string) string {
 	return replaceDateToken(dateTime, token)
 }
 
-// getDecimalFromFraction converts a value in the following format: [8/5]
-// to its equivalent decimal value -> 1.6.
-func getDecimalFromFraction(slice []string) string {
-	if len(slice) == 0 {
-		return ""
-	}
+func exifValue(x *exif.Exif, current *exifVarMatch) string {
+	switch current.attr {
+	case "cdt":
+		return getExifDate(exifString(x, exif.DateTimeOriginal), current.timeStr)
+	case "soft":
+		return exifString(x, exif.Software)
+	case "model":
+		return exifString(x, exif.Model)
+	case "lens":
+		return exifString(x, exif.LensModel)
+	case "make":
+		return exifString(x, exif.Make)
+	case "iso":
+		return exifInteger(x, exif.ISOSpeedRatings)
+	case "et":
+		return exifFraction(x, exif.ExposureTime)
+	case "fnum":
+		return exifFraction(x, exif.FNumber)
+	case "fl":
+		return exifFraction(x, exif.FocalLength)
+	case "fl35":
+		return exifInteger(x, exif.FocalLengthIn35mmFilm)
+	case "lat", "lon":
+		lat, lon, err := x.LatLong()
+		if err != nil {
+			return ""
+		}
 
-	fractionSlice := strings.Split(slice[0], "/")
+		if current.attr == "lat" {
+			return fmt.Sprintf("%.5f", lat)
+		}
 
-	expectedLength := 2
-	if len(fractionSlice) != expectedLength {
-		return ""
-	}
-
-	numerator, err := strconv.Atoi(fractionSlice[0])
-	if err != nil {
-		return ""
-	}
-
-	denominator, err := strconv.Atoi(fractionSlice[1])
-	if err != nil {
-		return ""
-	}
-
-	v := float64(numerator) / float64(denominator)
-
-	bitSize := 64
-
-	return strconv.FormatFloat(v, 'f', -1, bitSize)
-}
-
-// getExifDimensions retrieves the specified dimension
-// w -> width, h -> height, wh -> width x height.
-func getExifDimensions(exifData *Exif, dimension string) string {
-	var width, height string
-	if len(exifData.ImageWidth) > 0 {
-		width = strconv.Itoa(exifData.ImageWidth[0])
-	} else if len(exifData.PixelXDimension) > 0 {
-		width = strconv.Itoa(exifData.PixelXDimension[0])
-	}
-
-	if len(exifData.ImageLength) > 0 {
-		height = strconv.Itoa(exifData.ImageLength[0])
-	} else if len(exifData.PixelYDimension) > 0 {
-		height = strconv.Itoa(exifData.PixelYDimension[0])
-	}
-
-	switch dimension {
+		return fmt.Sprintf("%.5f", lon)
 	case "w":
-		return width
+		return exifInteger(x, exif.ImageWidth, exif.PixelXDimension)
 	case "h":
-		return height
+		return exifInteger(x, exif.ImageLength, exif.PixelYDimension)
 	case "wh":
-		return width + "x" + height
+		return exifInteger(x, exif.ImageWidth, exif.PixelXDimension) + "x" +
+			exifInteger(x, exif.ImageLength, exif.PixelYDimension)
 	}
 
 	return ""
-}
-
-// replaceExifVars replaces the exif variables in an input string
-// if an error occurs while attempting to get the value represented
-// by the variables, it is replaced with an empty string.
-func replaceExifVars(
-	conf *config.Config,
-	target, sourcePath string,
-	ev exifVars,
-) (string, error) {
-	exifData, err := getExifData(sourcePath)
-	if err != nil {
-		return target, err
-	}
-
-	for i := range ev.matches {
-		current := ev.matches[i]
-		regex := current.regex
-
-		var exifTag string
-
-		switch current.attr {
-		case "cdt":
-			exifTag = getExifDate(exifData, current.timeStr)
-		case "soft":
-			exifTag = exifData.Software
-		case "model":
-			exifTag = exifData.Model
-		case "lens":
-			exifTag = exifData.LensModel
-		case "make":
-			exifTag = exifData.Make
-		case "iso":
-			if len(exifData.ISOSpeedRatings) > 0 {
-				exifTag = strconv.Itoa(exifData.ISOSpeedRatings[0])
-			}
-		case "et":
-			if len(exifData.ExposureTime) > 0 {
-				exifTag = getExifExposureTime(exifData)
-			}
-		case "fnum":
-			if len(exifData.FNumber) > 0 {
-				exifTag = getDecimalFromFraction(exifData.FNumber)
-			}
-		case "fl":
-			if len(exifData.FocalLength) > 0 {
-				exifTag = getDecimalFromFraction(exifData.FocalLength)
-			}
-		case "fl35":
-			if len(exifData.FocalLengthIn35mmFilm) > 0 {
-				exifTag = strconv.Itoa(exifData.FocalLengthIn35mmFilm[0])
-			}
-		case "lat":
-			exifTag = exifData.Latitude
-		case "lon":
-			exifTag = exifData.Longitude
-		case "wh", "h", "w":
-			exifTag = getExifDimensions(exifData, current.attr)
-		}
-
-		exifTag = transformString(
-			conf,
-			replaceSlashes(exifTag),
-			current.transformToken,
-		)
-
-		target = RegexReplace(regex, target, exifTag, 0, nil)
-	}
-
-	return target, nil
 }
