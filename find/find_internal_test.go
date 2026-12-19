@@ -3,6 +3,7 @@ package find
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"testing"
 
 	"github.com/ayoisaiah/f2/v2/internal/config"
@@ -54,39 +55,39 @@ func TestIsMaxDepth(t *testing.T) {
 		Expected    bool
 	}{
 		{
-			Name:        "current path is on same level as root path",
+			Name:        "non-recursive search stops at immediate directories",
 			RootPath:    "/testdata/images",
-			CurrentPath: "/testdata/images/bike.jpg",
-			MaxDepth:    -1,
-			Expected:    false,
-		},
-		{
-			Name:        "current path is 1 level below root path",
-			RootPath:    "/testdata/images",
-			CurrentPath: "/testdata/images/jpegs/bike.jpg",
+			CurrentPath: "/testdata/images/jpegs",
 			MaxDepth:    -1,
 			Expected:    true,
 		},
 		{
+			Name:        "recursive search continues below the root",
+			RootPath:    "/testdata/images",
+			CurrentPath: "/testdata/images/jpegs",
+			MaxDepth:    1,
+			Expected:    false,
+		},
+		{
 			Name:        "infinite recursion means no max depth",
 			RootPath:    "/testdata/images",
-			CurrentPath: "/testdata/images/jpegs/bike.jpg",
+			CurrentPath: "/testdata/images/jpegs",
 			MaxDepth:    0,
 			Expected:    false,
 		},
 		{
 			Name:        "max depth value exceeded by 1",
 			RootPath:    "/testdata/images",
-			CurrentPath: "/testdata/images/jpegs/unsplash/download/bike.jpg",
-			MaxDepth:    2,
+			CurrentPath: "/testdata/images/jpegs/unsplash/download",
+			MaxDepth:    1,
 			Expected:    true,
 		},
 		{
-			Name:        "max depth value is equal to 3",
+			Name:        "directory at the depth limit",
 			RootPath:    "/testdata/images",
-			CurrentPath: "/testdata/images/jpegs/unsplash/download/bike.jpg",
-			MaxDepth:    3,
-			Expected:    false,
+			CurrentPath: "/testdata/images/jpegs/unsplash/download",
+			MaxDepth:    2,
+			Expected:    true,
 		},
 	}
 
@@ -109,6 +110,59 @@ func TestIsMaxDepth(t *testing.T) {
 					tc.Expected,
 					got,
 				)
+			}
+		})
+	}
+}
+
+func TestWalkDirectoryStopsAtMaxDepth(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		parent    string
+		recursive bool
+	}{
+		{"non-recursive", ".", false},
+		{"recursive", "level", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			parent := filepath.Join(root, tc.parent)
+
+			child := filepath.Join(parent, "match-dir")
+			if err := os.MkdirAll(child, 0o700); err != nil {
+				t.Fatal(err)
+			}
+
+			if err := os.WriteFile(filepath.Join(parent, "match-file"), nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+
+			if err := os.Chmod(child, 0); err != nil {
+				t.Fatal(err)
+			}
+
+			if _, err := os.ReadDir(child); err == nil {
+				t.Skip("directory is readable despite permissions")
+			} else if !os.IsPermission(err) {
+				t.Fatal(err)
+			}
+
+			conf := &config.Config{
+				Search:           &config.Search{Regex: regexp.MustCompile("^match")},
+				IncludeDir:       true,
+				Recursive:        tc.recursive,
+				MaxDepth:         1,
+				FilesAndDirPaths: []string{root},
+			}
+
+			matches, err := Find(t.Context(), conf)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if len(matches) != 2 || matches[0].Source != "match-dir" ||
+				matches[1].Source != "match-file" {
+				t.Fatalf("expected the directory and its sibling, got %v", matches)
 			}
 		})
 	}

@@ -73,7 +73,7 @@ func skipFileIfHidden(
 
 // isMaxDepth reports whether the configured max depth has been reached.
 func isMaxDepth(rootPath, currentPath string, maxDepth int) bool {
-	if rootPath == filepath.Dir(currentPath) || maxDepth == 0 {
+	if maxDepth == 0 {
 		return false
 	}
 
@@ -81,13 +81,10 @@ func isMaxDepth(rootPath, currentPath string, maxDepth int) bool {
 		return true
 	}
 
-	relativePath := strings.TrimPrefix(
-		currentPath,
-		rootPath+string(os.PathSeparator),
-	)
-	depthCount := strings.Count(relativePath, string(os.PathSeparator))
+	sep := string(os.PathSeparator)
+	relativePath := strings.TrimPrefix(currentPath, strings.TrimSuffix(rootPath, sep)+sep)
 
-	return depthCount > maxDepth
+	return strings.Count(relativePath, sep) >= maxDepth
 }
 
 func extractCustomSort(
@@ -277,8 +274,7 @@ func walkDirectory(
 				return err
 			}
 
-			_, processed := processedPaths[currentPath]
-			if rootPath == currentPath || processed {
+			if rootPath == currentPath {
 				return nil
 			}
 
@@ -310,7 +306,27 @@ func walkDirectory(
 				return fs.SkipDir
 			}
 
-			if isMaxDepth(rootPath, currentPath, maxDepth) {
+			if _, processed := processedPaths[currentPath]; !processed {
+				match, isMatch, err := checkIfMatch(
+					ctx,
+					conf,
+					currentPath,
+					entry,
+					filters,
+					sortVars,
+				)
+				if err != nil {
+					return err
+				}
+
+				if isMatch {
+					matches = append(matches, match)
+				}
+
+				processedPaths[currentPath] = struct{}{}
+			}
+
+			if entry.IsDir() && isMaxDepth(rootPath, currentPath, maxDepth) {
 				slog.Debug(
 					"max depth reached, skipping directory traversal",
 					slog.String("root_path", rootPath),
@@ -320,24 +336,6 @@ func walkDirectory(
 
 				return fs.SkipDir
 			}
-
-			match, isMatch, err := checkIfMatch(
-				ctx,
-				conf,
-				currentPath,
-				entry,
-				filters,
-				sortVars,
-			)
-			if err != nil {
-				return err
-			}
-
-			if isMatch {
-				matches = append(matches, match)
-			}
-
-			processedPaths[currentPath] = struct{}{}
 
 			return nil
 		},
