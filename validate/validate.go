@@ -37,6 +37,7 @@ type validationCtx struct {
 	vacated             map[string]bool
 	pairs               map[*file.Change]*pairGroup
 	fixConflictsPattern string
+	checkedCandidate    string
 	changes             file.Changes
 	indexedSources      int
 	changeIndex         int
@@ -348,6 +349,7 @@ func (ctx *validationCtx) fixTarget(change *file.Change) {
 		}
 
 		ctx.nextIncrement[key] = increment + 1
+		ctx.checkedCandidate = change.TargetPath
 
 		return
 	}
@@ -441,57 +443,64 @@ func (ctx *validationCtx) sourceVacated(path string) bool {
 	return ctx.vacated[path]
 }
 
-// checkPathExistsConflict reports if the newly renamed path
-// already exists on the filesystem.
-func checkPathExistsConflict(
-	ctx *validationCtx,
-) (conflictDetected bool) {
+// checkPathExistsConflict reports whether an existing destination blocks the move.
+func checkPathExistsConflict(ctx *validationCtx) bool {
 	change := ctx.changes[ctx.changeIndex]
+	path := change.TargetPath
 
-	// Report if target path exists on the filesystem
-	if _, err := os.Stat(change.TargetPath); err == nil ||
-		errors.Is(err, os.ErrExist) {
-		// Don't report a conflict for an unchanged filename
-		if change.SourcePath == change.TargetPath {
+	if change.SourcePath == path {
+		if !ignoresSource(change) {
 			change.Status = status.Unchanged
-			return
 		}
 
-		// Case-insensitive filesystems should not report conflicts
-		// if only the case of the filename is being changed.
-		if strings.EqualFold(
-			change.SourcePath,
-			change.TargetPath,
-		) {
-			return
+		return false
+	}
+
+	// A case-only rename is allowed even on case-insensitive filesystems.
+	if strings.EqualFold(change.SourcePath, path) {
+		return false
+	}
+
+	// Reuse the Lstat result only for the current change and exact candidate.
+	// Another validation pass may modify the target before this check runs again.
+	if path == ctx.checkedCandidate {
+		return false
+	}
+
+	if ctx.autoFix && !ctx.allowOverwrites {
+		if ctx.sourceVacated(path) {
+			return false
 		}
 
-		// Don't report a conflict if overwriting files are allowed
-		if ctx.allowOverwrites {
-			change.WillOverwrite = true
-			change.Status = status.Overwriting
-
-			return
-		}
-
-		if ctx.sourceVacated(change.TargetPath) {
-			return
-		}
-
-		conflictDetected = true
-		change.Status = status.PathExists
-
-		slog.Debug(
-			"conflict: target path already exists",
-			slog.Any("match", change),
-		)
-
-		if ctx.autoFix {
-			ctx.fixTarget(change)
+		// A previous move claimed this destination. The next check resolves it.
+		if i, ok := ctx.seenPaths[path]; ok && !strings.EqualFold(ctx.changes[i].SourcePath, path) {
+			return false
 		}
 	}
 
-	return conflictDetected
+	if _, err := os.Stat(path); err != nil && !errors.Is(err, os.ErrExist) {
+		return false
+	}
+
+	if ctx.allowOverwrites {
+		change.WillOverwrite = true
+		change.Status = status.Overwriting
+
+		return false
+	}
+
+	if !ctx.autoFix && ctx.sourceVacated(path) {
+		return false
+	}
+
+	change.Status = status.PathExists
+	slog.Debug("conflict: target path already exists", slog.Any("match", change))
+
+	if ctx.autoFix {
+		ctx.fixTarget(change)
+	}
+
+	return true
 }
 
 // checkSourceAlreadyRenamedConflict detects a source overwritten by an earlier move.
@@ -988,6 +997,7 @@ func detectConflicts(
 
 	for i := range changes {
 		ctx.changeIndex = i
+		ctx.checkedCandidate = ""
 
 		for checkAndHandleConflict(&ctx) {
 			if ctx.unresolved {

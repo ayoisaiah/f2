@@ -554,6 +554,88 @@ func makeAcyclicChain(tb testing.TB, count int) file.Changes {
 	return changes
 }
 
+func TestValidateIdenticalPaths(t *testing.T) {
+	dir := t.TempDir()
+	writeTestFiles(t, dir, "existing")
+
+	for _, tc := range []struct {
+		name          string
+		initial, want status.Status
+		conflict      bool
+	}{
+		{name: "existing", initial: status.OK, want: status.Unchanged},
+		{name: "missing", initial: status.SourceNotFound, want: status.SourceNotFound, conflict: true},
+		{name: "ignored", initial: status.Ignored, want: status.Ignored},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			changes := file.Changes{
+				{BaseDir: dir, Source: tc.name, Target: tc.name, Status: tc.initial},
+			}
+			testutil.UpdateFileChanges(changes)
+
+			conflict := validate.Validate(changes, false, true, nil, "")
+
+			ch := changes[0]
+			if conflict != tc.conflict || ch.Status != tc.want || ch.WillOverwrite {
+				t.Fatalf(
+					"got conflict=%t, status=%s, overwrite=%t, want conflict=%t, status=%s, overwrite=false",
+					conflict,
+					ch.Status.ID,
+					ch.WillOverwrite,
+					tc.conflict,
+					tc.want.ID,
+				)
+			}
+		})
+	}
+}
+
+func TestValidateClaimedTarget(t *testing.T) {
+	// Force counter overflow so auto-fix preserves the original conflict status.
+	target := "photo(" + strings.Repeat("9", 30) + ").jpg"
+	for _, tc := range []struct {
+		name, source string
+		want         status.Status
+	}{
+		{name: "new destination", source: "first.jpg", want: status.OverwritingNewPath},
+		{name: "unchanged owner", source: target, want: status.PathExists},
+		{name: "case-only owner", source: strings.ToUpper(target), want: status.PathExists},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			writeTestFiles(t, dir, tc.source, "second.jpg")
+
+			if tc.want == status.PathExists {
+				writeTestFiles(t, dir, target)
+			}
+
+			changes := file.Changes{
+				{BaseDir: dir, Source: tc.source, Target: target, Status: status.OK},
+				{BaseDir: dir, Source: "second.jpg", Target: target, Status: status.OK},
+			}
+			testutil.UpdateFileChanges(changes)
+
+			conf := testutil.GetConfig(t, &testutil.TestCase{Args: autoFixArgs}, dir)
+
+			conflict := validate.Validate(
+				changes,
+				true,
+				false,
+				conf.FixConflictsPatternRegex,
+				conf.FixConflictsPattern,
+			)
+			if got := changes[1].Status; !conflict || got != tc.want {
+				t.Fatalf(
+					"got conflict=%t, status=%s, want conflict=true, status=%s",
+					conflict,
+					got.ID,
+					tc.want.ID,
+				)
+			}
+		})
+	}
+}
+
 func TestValidateEarlierSources(t *testing.T) {
 	for _, tc := range []struct {
 		want   status.Status
