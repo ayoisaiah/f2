@@ -3,6 +3,7 @@ package file
 import (
 	"encoding/json"
 	"io"
+	"io/fs"
 	"log/slog"
 	"path/filepath"
 	"sync"
@@ -71,17 +72,30 @@ type Change struct {
 	Steps         []string               `json:"-"`
 	CSVRow        []string               `json:"-"`
 	SortCriterion struct {
-		TimeVar   time.Time
-		Time      time.Time
-		StringVar string
-		IntVar    int
-		Size      int64
+		TimeVar     time.Time
+		Time        time.Time
+		StringVar   string
+		IntVar      int
+		Size        int64
+		HasFileInfo bool
 	} `json:"-"`
 	Position        int        `json:"-"`
 	Mu              sync.Mutex `json:"-"`
 	IsDir           bool       `json:"is_dir"`
 	WillOverwrite   bool       `json:"-"`
 	MatchesFindCond bool       `json:"-"`
+}
+
+// SetSortInfo saves the size and modification time already read during discovery.
+func (c *Change) SetSortInfo(info fs.FileInfo) {
+	// DirEntry.Info describes the link itself, but sorting follows its target.
+	if info.Mode()&fs.ModeSymlink != 0 {
+		return
+	}
+
+	c.SortCriterion.Size = info.Size()
+	c.SortCriterion.Time = info.ModTime()
+	c.SortCriterion.HasFileInfo = true
 }
 
 func (c *Change) LogValue() slog.Value {

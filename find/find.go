@@ -97,8 +97,7 @@ func extractCustomSort(
 	vars *variables.Variables,
 	fileInfo fs.FileInfo,
 ) error {
-	ch.SortCriterion.Size = fileInfo.Size()
-	ch.SortCriterion.Time = fileInfo.ModTime()
+	ch.SetSortInfo(fileInfo)
 
 	// Temporarily set Target to SortVariable due to how variables.Replace() works
 	ch.Target = conf.SortVariable
@@ -208,8 +207,7 @@ func checkIfMatch(
 
 		match := createFileChange(conf, path, fileName, isDir)
 		match.Target = conf.Search.FindCond.String()
-		match.SortCriterion.Size = fileInfo.Size()
-		match.SortCriterion.Time = fileInfo.ModTime()
+		match.SetSortInfo(fileInfo)
 
 		return match, true, nil
 	}
@@ -392,6 +390,10 @@ func searchPaths(
 			}
 
 			if isMatch {
+				if !match.SortCriterion.HasFileInfo {
+					match.SetSortInfo(rootPathInfo)
+				}
+
 				matches = append(matches, match)
 			}
 

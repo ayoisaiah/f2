@@ -107,6 +107,8 @@ func handleCSV(conf *config.Config) (file.Changes, error) {
 			Position:     i,
 		}
 
+		match.SetSortInfo(fileInfo)
+
 		if conf.TargetDir != "" {
 			match.TargetDir = conf.TargetDir
 		}

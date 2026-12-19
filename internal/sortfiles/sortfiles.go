@@ -4,20 +4,24 @@ package sortfiles
 
 import (
 	"cmp"
+	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"sort"
 	"strings"
+	"sync/atomic"
 
+	"golang.org/x/sync/errgroup"
 	"gopkg.in/djherbis/times.v1"
 
 	"github.com/maruel/natural"
-	"github.com/pterm/pterm"
 
 	"github.com/ayoisaiah/f2/v2/internal/config"
 	"github.com/ayoisaiah/f2/v2/internal/file"
 	"github.com/ayoisaiah/f2/v2/internal/pathutil"
+	"github.com/ayoisaiah/f2/v2/report"
 )
 
 func isPair(prev, curr *file.Change) bool {
@@ -115,42 +119,132 @@ func Hierarchically(changes file.Changes) {
 	})
 }
 
+func readSortMetadata(ch *file.Change, mode config.Sort) error {
+	if mode == config.SortSize {
+		info, err := os.Stat(ch.SourcePath)
+		if err != nil {
+			return err
+		}
+
+		ch.SortCriterion.Size = info.Size()
+
+		return nil
+	}
+
+	source, err := times.Stat(ch.SourcePath)
+	if err != nil {
+		return err
+	}
+
+	ch.SortCriterion.HasFileInfo = false
+	ch.SortCriterion.Time = source.ModTime()
+
+	//nolint:exhaustive // fall back to modification time when unsupported
+	switch mode {
+	case config.SortBtime:
+		if source.HasBirthTime() {
+			ch.SortCriterion.Time = source.BirthTime()
+		}
+	case config.SortAtime:
+		ch.SortCriterion.Time = source.AccessTime()
+	case config.SortCtime:
+		if source.HasChangeTime() {
+			ch.SortCriterion.Time = source.ChangeTime()
+		}
+	}
+
+	return nil
+}
+
+// A find expression can exclude the primary while keeping its siblings.
+// Schedule each primary once so workers never write to the same change.
+func sortSources(changes file.Changes) file.Changes {
+	if !slices.ContainsFunc(changes, func(ch *file.Change) bool { return ch.PrimaryPair != nil }) {
+		return changes
+	}
+
+	seen := make(map[*file.Change]bool)
+
+	sources := make(file.Changes, 0, len(changes))
+	for _, ch := range changes {
+		source := cmp.Or(ch.PrimaryPair, ch)
+		if !seen[source] {
+			seen[source] = true
+			sources = append(sources, source)
+		}
+	}
+
+	return sources
+}
+
+func loadSortMetadata(changes file.Changes, mode config.Sort) error {
+	sources := sortSources(changes)
+	needsRead := func(ch *file.Change) bool {
+		return !ch.SortCriterion.HasFileInfo ||
+			(mode != config.SortSize && mode != config.SortMtime)
+	}
+
+	// Batch the reads to bound concurrency without starting a goroutine per file.
+	workers := runtime.GOMAXPROCS(0)
+	batchSize := max(1, (len(sources)+workers-1)/workers)
+
+	var (
+		g      errgroup.Group
+		failed atomic.Bool
+	)
+
+	for batch := range slices.Chunk(sources, batchSize) {
+		if !slices.ContainsFunc(batch, needsRead) {
+			continue
+		}
+
+		g.Go(func() error {
+			for _, ch := range batch {
+				if failed.Load() {
+					return nil
+				}
+
+				if !needsRead(ch) {
+					continue
+				}
+
+				if err := readSortMetadata(ch, mode); err != nil {
+					failed.Store(true)
+
+					return err
+				}
+			}
+
+			return nil
+		})
+	}
+
+	if err := g.Wait(); err != nil {
+		return err
+	}
+
+	for _, ch := range changes {
+		if ch.PrimaryPair == nil {
+			continue
+		}
+
+		if mode == config.SortSize {
+			ch.SortCriterion.Size = ch.PrimaryPair.SortCriterion.Size
+		} else {
+			ch.SortCriterion.Time = ch.PrimaryPair.SortCriterion.Time
+		}
+
+		ch.SortCriterion.HasFileInfo = false
+	}
+
+	return nil
+}
+
 // ByTime sorts the changes by the specified file timing attribute
 // (modified time, access time, change time, or birth time).
-func ByTime(
-	changes file.Changes,
-	conf *config.Config,
-) {
-	for _, change := range changes {
-		sourcePath := change.SourcePath
-		if change.PrimaryPair != nil {
-			sourcePath = change.PrimaryPair.SourcePath
-		}
-
-		source, err := times.Stat(sourcePath)
-		if err != nil {
-			pterm.Error.Printfln("error getting file times info: %v", err)
-			os.Exit(1)
-		}
-
-		fileTime := source.ModTime()
-
-		//nolint:exhaustive // considering time sorts alone
-		switch conf.Sort {
-		case config.SortMtime:
-		case config.SortBtime:
-			if source.HasBirthTime() {
-				fileTime = source.BirthTime()
-			}
-		case config.SortAtime:
-			fileTime = source.AccessTime()
-		case config.SortCtime:
-			if source.HasChangeTime() {
-				fileTime = source.ChangeTime()
-			}
-		}
-
-		change.SortCriterion.Time = fileTime
+func ByTime(changes file.Changes, conf *config.Config) {
+	if err := loadSortMetadata(changes, conf.Sort); err != nil {
+		report.ExitWithErr(conf.Stderr, fmt.Errorf("error getting file times info: %w", err))
 	}
 
 	slices.SortStableFunc(changes, func(a, b *file.Change) int {
@@ -172,19 +266,8 @@ func ByTime(
 // BySize sorts the file changes in place based on their file size, either in
 // ascending or descending order depending on the `reverseSort` flag.
 func BySize(changes file.Changes, conf *config.Config) {
-	for _, change := range changes {
-		sourcePath := change.SourcePath
-		if change.PrimaryPair != nil {
-			sourcePath = change.PrimaryPair.SourcePath
-		}
-
-		fileInfo, err := os.Stat(sourcePath)
-		if err != nil {
-			pterm.Error.Printfln("error getting file info: %v", err)
-			os.Exit(1)
-		}
-
-		change.SortCriterion.Size = fileInfo.Size()
+	if err := loadSortMetadata(changes, config.SortSize); err != nil {
+		report.ExitWithErr(conf.Stderr, fmt.Errorf("error getting file info: %w", err))
 	}
 
 	slices.SortStableFunc(changes, func(a, b *file.Change) int {
