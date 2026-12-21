@@ -23,7 +23,7 @@ require (
 	github.com/rwcarlsen/goexif v0.0.0-20190401172101-9e8deecbddbd
 	github.com/sebdah/goldie/v2 v2.8.0
 	github.com/stretchr/testify v1.12.1
-	github.com/urfave/cli/v3 v3.15.2
+	github.com/urfave/cli/v3 v3.16.0
 	go.withmatt.com/size v0.0.0-20250220224316-11aee5773e67
 	golang.org/x/sync v0.25.0
 	golang.org/x/term v0.49.0
