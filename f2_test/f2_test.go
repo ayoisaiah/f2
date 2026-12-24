@@ -380,6 +380,31 @@ func TestUndoRecursiveRenameManuallyRestoredDir(t *testing.T) {
 	}
 }
 
+// Undo must restore the name a file had before the first replacement, not the
+// result of an earlier one.
+func TestUndoChainedReplacements(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
+	t.Chdir(t.TempDir())
+
+	require.NoError(t, os.WriteFile("IMG 0412.jpg", nil, 0o600))
+
+	for _, step := range []struct {
+		want string
+		args []string
+	}{
+		{"holiday_0412.jpg", []string{"-f", "IMG", "-r", "holiday", "-f", " ", "-r", "_", "-x"}},
+		{"IMG 0412.jpg", []string{"-u", "-x"}},
+	} {
+		app, err := f2.New(&bytes.Buffer{}, &bytes.Buffer{})
+		require.NoError(t, err)
+
+		app.ErrWriter = &bytes.Buffer{}
+
+		require.NoError(t, app.Run(t.Context(), append([]string{"f2_test"}, step.args...)))
+		require.FileExists(t, step.want)
+	}
+}
+
 func TestCSVDryRunShowsNewNames(t *testing.T) {
 	var stdout bytes.Buffer
 
