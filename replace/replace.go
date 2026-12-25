@@ -167,6 +167,12 @@ func handleReplacementChain(
 		}
 
 		if len(conf.ReplacementSlice)-1 == i {
+			// Undo restores the source name, so it must be the name on disk
+			// rather than the result of an earlier replacement.
+			for _, change := range matches {
+				change.Source = change.OriginalName
+			}
+
 			return matches, nil
 		}
 
