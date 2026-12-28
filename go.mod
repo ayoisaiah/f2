@@ -17,13 +17,13 @@ require (
 	github.com/maja42/goval v1.6.0
 	github.com/maruel/natural v1.3.2
 	github.com/mattn/go-isatty v0.0.24
-	github.com/mattn/go-runewidth v0.0.33
+	github.com/mattn/go-runewidth v0.0.34
 	github.com/nicksnyder/go-i18n/v2 v2.7.0
 	github.com/pterm/pterm v0.12.85
 	github.com/rwcarlsen/goexif v0.0.0-20190401172101-9e8deecbddbd
 	github.com/sebdah/goldie/v2 v2.8.0
 	github.com/stretchr/testify v1.12.1
-	github.com/urfave/cli/v3 v3.15.2
+	github.com/urfave/cli/v3 v3.16.3
 	go.withmatt.com/size v0.0.0-20250220224316-11aee5773e67
 	golang.org/x/sync v0.25.0
 	golang.org/x/term v0.49.0
