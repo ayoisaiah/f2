@@ -1,8 +1,10 @@
 package find
 
 import (
+	"bufio"
 	"encoding/csv"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -22,7 +24,24 @@ func readCSVFile(pathToCSV string) ([][]string, error) {
 
 	defer f.Close()
 
-	csvReader := csv.NewReader(f)
+	// A UTF-8 BOM before an opening quote prevents encoding/csv from
+	// recognizing the first field as quoted.
+	const bom = "\ufeff"
+
+	reader := bufio.NewReader(f)
+
+	prefix, err := reader.Peek(len(bom))
+	if err != nil && !errors.Is(err, io.EOF) {
+		return nil, err
+	}
+
+	if string(prefix) == bom {
+		if _, err := reader.Discard(len(bom)); err != nil {
+			return nil, err
+		}
+	}
+
+	csvReader := csv.NewReader(reader)
 
 	records, err := csvReader.ReadAll()
 	if err != nil {

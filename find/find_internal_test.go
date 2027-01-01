@@ -167,3 +167,33 @@ func TestWalkDirectoryStopsAtMaxDepth(t *testing.T) {
 		})
 	}
 }
+
+func TestReadCSVFileUTF8BOM(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		input string
+		want  string
+	}{
+		{"plain", "old.txt,new.txt\n", "old.txt"},
+		{"leading BOM", "\ufeffold.txt,new.txt\n", "old.txt"},
+		{"quoted first field", "\ufeff\"one,two.txt\",new.txt\r\n", "one,two.txt"},
+		{"embedded BOM", "\"\ufeffold.txt\",new.txt\n", "\ufeffold.txt"},
+		{"short file", "x", "x"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "rename.csv")
+			if err := os.WriteFile(path, []byte(tt.input), 0o600); err != nil {
+				t.Fatal(err)
+			}
+
+			records, err := readCSVFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if len(records) != 1 || len(records[0]) == 0 || records[0][0] != tt.want {
+				t.Fatalf("expected first field %q, got %q", tt.want, records)
+			}
+		})
+	}
+}
